@@ -30,19 +30,23 @@ const {
 	LedCollection,
 	scaleColor,
 } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+const rgb = { r: 1, g: 128, b: 255 };
+assert.deepEqual(scaleColor(rgb, 0), { r: 0, g: 0, b: 0 });
+assert.deepEqual(scaleColor(rgb, 128), { r: 1, g: 64, b: 128 });
+assert.deepEqual(scaleColor(rgb, 255), { r: 1, g: 128, b: 255 });
 let output;
 const led = new Led({
 	write(color, brightness) {
-		output = scaleColor(color, brightness);
+		output = { color, brightness };
 	},
 });
 assert.equal(output, undefined);
 led.color = { r: 200, g: 100, b: 50 };
 led.brightness = 0;
-assert.deepEqual(output, { r: 0, g: 0, b: 0 });
+assert.deepEqual(output, { color: { r: 200, g: 100, b: 50 }, brightness: 0 });
 assert.deepEqual(led.color, { r: 200, g: 100, b: 50 });
 led.brightness = 255;
-assert.deepEqual(output, led.color);
+assert.deepEqual(output, { color: { r: 200, g: 100, b: 50 }, brightness: 255 });
 const copy = led.color;
 copy.r = 0;
 assert.equal(led.color.r, 200);

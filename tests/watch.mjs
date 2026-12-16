@@ -246,6 +246,7 @@ test("stop/restart invalidates old ticks, resets baseline, and disposal is idemp
 	assert.equal(watcher.running, false);
 	watcher.start();
 	stale();
+	assert.equal(reads, 1);
 	tick();
 	assert.equal(samples.length, 2);
 	assert.equal(watcher[Symbol.dispose], watcher.close);

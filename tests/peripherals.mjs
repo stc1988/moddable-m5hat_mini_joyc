@@ -39,26 +39,25 @@ function moduleURL(name) {
 	return url;
 }
 const { default: Peripheral, ownResource } = await import(moduleURL("hmi/peripheral"));
-const names = [
-	"unit/joystick",
-	"unit/joystick2",
-	"hat/mini-joyc",
-	"unit/encoder",
-	"unit/scroll",
-	"unit/8angle",
-	"unit/8encoder",
-	"unit/bytebutton",
-	"unit/byteswitch",
-	"unit/angle",
-	"unit/fader",
-];
+// Product contracts, independent of the constants used by the constructors.
+const busDefaults = {
+	"unit/joystick": [0x52, 400_000],
+	"unit/joystick2": [0x63, 400_000],
+	"hat/mini-joyc": [0x54, 200_000],
+	"unit/encoder": [0x40, 200_000],
+	"unit/scroll": [0x40, 400_000],
+	"unit/8angle": [0x43, 400_000],
+	"unit/8encoder": [0x41, 100_000],
+	"unit/bytebutton": [0x47, 400_000],
+	"unit/byteswitch": [0x46, 400_000],
+};
+const names = [...Object.keys(busDefaults), "unit/angle", "unit/fader"];
 const drivers = await Promise.all(names.map(async (name) => [name, (await import(moduleURL(name))).default]));
 const live = new Set();
 let failAt = Infinity;
 let operations = 0;
 let openCount = 0;
 let analogCloseCount = 0;
-let ledCloseCount = 0;
 function operation() {
 	if (++operations === failAt) throw new Error("injected IO failure");
 }
@@ -67,6 +66,7 @@ class Bus {
 		this.options = options;
 		this.memory = new Uint8Array(256);
 		this.memory[0x19] = 1;
+		this.memory.fill(0xa5, 0x50, 0x5c);
 		this.closed = false;
 		live.add(this);
 		openCount++;
@@ -143,7 +143,6 @@ class Pixels {
 	}
 	close() {
 		assert.ok(live.delete(this));
-		ledCloseCount++;
 	}
 }
 globalThis.__defaultPixels = Pixels;
@@ -311,7 +310,6 @@ test("Fader releases its analog input when LED construction fails", () => {
 	);
 	assert.equal(analogCloseCount, before + 1);
 	assert.equal(live.size, 0);
-	assert.ok(ledCloseCount > 0);
 });
 test("close releases all resources once, even when one close throws", () => {
 	const peripheral = new Peripheral(Object.freeze({}));
@@ -345,6 +343,7 @@ test("product samples preserve native encoding, button polarity and analog direc
 			assert.deepEqual(input.read(), { x: -1, y: 127, pressed: true });
 		}
 		if (name === "hat/mini-joyc") {
+			assert.deepEqual([...bus.memory.slice(0x50, 0x5c)], Array(12).fill(0xa5));
 			bus.memory[0x20] = 0x80;
 			bus.memory[0x21] = 0x7f;
 			bus.memory[0x30] = 1;
@@ -355,10 +354,15 @@ test("product samples preserve native encoding, button polarity and analog direc
 			assert.equal(input.sample().x, 0x1234);
 		}
 		if (name === "unit/encoder" || name === "unit/scroll") {
-			bus.memory[0x10] = 0xff;
+			bus.memory[0x10] = 0xfe;
 			bus.memory[0x11] = 0xff;
 			bus.memory[0x20] = 0;
-			assert.deepEqual(input.read(), { value: -1, pressed: name === "unit/scroll" });
+			assert.deepEqual(input.read(), { value: -2, pressed: name === "unit/scroll" });
+		}
+		if (name === "unit/encoder") {
+			input.leds[1].color = { r: 1, g: 128, b: 255 };
+			input.leds[1].brightness = 128;
+			assert.deepEqual([...bus.memory.slice(0x30, 0x34)], [2, 1, 64, 128]);
 		}
 		if (name === "unit/8angle") {
 			bus.memory[0] = 0x34;
@@ -371,10 +375,10 @@ test("product samples preserve native encoding, button polarity and analog direc
 			assert.equal(input.sample().angles[0], 0x234);
 		}
 		if (name === "unit/8encoder") {
-			bus.memory.fill(0xff, 0, 4);
+			bus.memory.set([0xfe, 0xff, 0xff, 0xff]);
 			bus.memory[0x62] = 0xfe;
 			bus.memory[0x60] = 1;
-			assert.equal(input.sample().encoders[0], -1);
+			assert.equal(input.sample().encoders[0], -2);
 			assert.equal(input.sample().buttons, 1);
 			assert.equal(input.sample().switchOn, true);
 		}
@@ -428,8 +432,8 @@ test("all products select standard IO and product wiring when omitted", () => {
 				assert.ok(bus instanceof Bus);
 				assert.equal(bus.options.data, name === "hat/mini-joyc" ? 19 : 17);
 				assert.equal(bus.options.clock, name === "hat/mini-joyc" ? 20 : 18);
-				assert.equal(bus.options.address, Driver.DEFAULT_ADDRESS);
-				assert.equal(bus.options.hz, Driver.DEFAULT_HZ);
+				assert.deepEqual([bus.options.address, bus.options.hz], busDefaults[name]);
+				assert.deepEqual([Driver.DEFAULT_ADDRESS, Driver.DEFAULT_HZ], busDefaults[name]);
 			}
 			input.close();
 			assert.equal(live.size, 0);

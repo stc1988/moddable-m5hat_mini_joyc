@@ -92,6 +92,8 @@ npm run typecheck
 ```
 
 `npm run check` runs Biome, the TypeScript type checker, and headless regression tests.
+Use independent expected values for bus settings and register bytes. Choose asymmetric byte patterns to catch
+byte-order errors and check intermediate brightness levels to exercise rounding.
 
 ## Releases
 
