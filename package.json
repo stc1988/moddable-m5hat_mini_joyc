@@ -10,7 +10,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.11",
 		"@moddable/typings": "^10.5.0",
 		"typescript": "7.0.2"
 	}
