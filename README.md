@@ -80,6 +80,9 @@ Custom application loops can still call `sample()` directly. The previous driver
 [architecture and migration guide](docs/architecture.md) for breaking changes. Device-specific register operations and
 RGB [LED objects](docs/led.md) extend the common sensor API.
 
+Encoder, 8Encoder and Scroll default to resetting their counters on open. For example,
+`new Encoder({ resetOnOpen: false })` skips the reset command while still selecting pulse mode and clearing LEDs.
+
 ### Upgrading existing applications
 
 | Task                   | Recommended API                                                        |

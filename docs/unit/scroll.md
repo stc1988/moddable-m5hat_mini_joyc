@@ -34,7 +34,10 @@ See [shared sampling and configuration](../architecture.md#samples-and-configura
 
 ## Configuration and initialization
 
-There are currently no sensor configuration properties. `configure({})` is valid; unknown properties are ignored. Construction resets the counter and clears the LED.
+There are currently no sensor configuration properties. `configure({})` is valid; unknown properties are ignored. By default, construction resets the counter and clears the LED.
+
+Pass `{ resetOnOpen: false }` to skip the counter reset command when reopening a powered unit.
+LED initialization still runs. This option cannot preserve counts across a power loss.
 
 ## Encoder and RGB LED
 

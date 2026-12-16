@@ -9,7 +9,14 @@ import {
 	type SMBusInstance,
 	type SMBusIO,
 } from "hmi/smbus";
-import { integerInRange, type RGBColor, signed32, signed32ToLittleEndian } from "hmi/util";
+import {
+	type CounterOptions,
+	integerInRange,
+	type RGBColor,
+	shouldResetCounter,
+	signed32,
+	signed32ToLittleEndian,
+} from "hmi/util";
 
 export interface Encoder8IOInstance extends SMBusInstance {
 	readUint8(register: number): number;
@@ -29,7 +36,7 @@ export interface Encoder8State {
 	switchOn: boolean;
 }
 
-export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO> {}
+export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO>, CounterOptions {}
 
 // https://docs.m5stack.com/en/unit/8Encoder
 export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8State> {
@@ -59,10 +66,11 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 	} as const;
 
 	public constructor(options: Encoder8Options) {
+		const reset = shouldResetCounter(options);
 		super(options, { address: Encoder8.DEFAULT_ADDRESS, hz: Encoder8.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
-			this.resetEncoders();
+			if (reset) this.resetEncoders();
 			this.leds.color = { r: 0, g: 0, b: 0 };
 			this.read();
 		} catch (error) {

@@ -34,7 +34,10 @@ See [shared sampling and configuration](../architecture.md#samples-and-configura
 
 ## Configuration and initialization
 
-`configure({ mode: 0 | 1 })` selects pulse or AB mode. `configuration.mode` reports the setting. Construction restores pulse mode and resets the counter.
+`configure({ mode: 0 | 1 })` selects pulse or AB mode. `configuration.mode` reports the setting. Construction restores pulse mode and resets the counter by default.
+
+Pass `{ resetOnOpen: false }` to skip the counter reset command when reopening a powered unit.
+LED initialization and pulse mode selection still run. This option cannot preserve counts across a power loss.
 
 ## Encoder mode and value
 

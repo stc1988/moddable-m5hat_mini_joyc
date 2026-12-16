@@ -28,7 +28,7 @@ An options object is still required, so use `new Encoder({})` to select defaults
 and I2C wiring, or the caller must supply them. Board configuration is resolved only during construction, never preload.
 
 Product constructors probe their hardware and initialize exposed runtime settings. A failure releases all resources
-opened so far. Encoder/Scroll counters reset on construction; RGB LEDs start black. ByteButton/ByteSwitch also restore
+opened so far. Encoder, 8Encoder and Scroll issue their counter reset command unless the constructor receives `resetOnOpen: false`; RGB LEDs start black. ByteButton/ByteSwitch also restore
 manual LED mode, brightness 255, black input-off colors, and white input-on colors without saving to flash. MiniJoyC
 preserves persistent calibration as provisioning data. A successful analog read verifies the IO path, but cannot prove
 that the expected passive potentiometer is physically connected.

@@ -9,7 +9,7 @@ import {
 	type SMBusInstance,
 	type SMBusIO,
 } from "hmi/smbus";
-import { integerInRange, type RGBColor, signed16 } from "hmi/util";
+import { type CounterOptions, integerInRange, type RGBColor, shouldResetCounter, signed16 } from "hmi/util";
 
 export interface ScrollIOInstance extends SMBusInstance {
 	readUint8(register: number): number;
@@ -27,7 +27,7 @@ export interface ScrollState {
 	pressed: boolean;
 }
 
-export interface ScrollOptions extends SMBusDeviceOptions<ScrollIO> {}
+export interface ScrollOptions extends SMBusDeviceOptions<ScrollIO>, CounterOptions {}
 
 const REGISTER = {
 	ENCODER: 0x10,
@@ -49,10 +49,11 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 	public static readonly DEFAULT_HZ = 400_000;
 
 	public constructor(options: ScrollOptions) {
+		const reset = shouldResetCounter(options);
 		super(options, { address: Scroll.DEFAULT_ADDRESS, hz: Scroll.DEFAULT_HZ });
 		try {
 			ownResource(this, this.led);
-			this.resetEncoder();
+			if (reset) this.resetEncoder();
 			this.led.color = { r: 0, g: 0, b: 0 };
 			this.read();
 		} catch (error) {

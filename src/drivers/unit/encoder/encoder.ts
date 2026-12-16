@@ -1,7 +1,7 @@
 import { createScaledLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import { busFor, SMBusDevice, type SMBusDeviceOptions, type SMBusInstance, type SMBusIO } from "hmi/smbus";
-import { integerInRange, type RGBColor, signed16 } from "hmi/util";
+import { type CounterOptions, integerInRange, type RGBColor, shouldResetCounter, signed16 } from "hmi/util";
 
 export interface EncoderIOInstance extends SMBusInstance {
 	readUint8(register: number): number;
@@ -22,7 +22,7 @@ export interface EncoderState {
 
 export type EncoderMode = 0 | 1;
 
-export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO> {}
+export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO>, CounterOptions {}
 
 // https://docs.m5stack.com/en/unit/encoder
 export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState> {
@@ -61,11 +61,12 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 	}
 
 	public constructor(options: EncoderOptions) {
+		const reset = shouldResetCounter(options);
 		super(options, { address: Encoder.DEFAULT_ADDRESS, hz: Encoder.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
 			this.configure({ mode: 0 });
-			this.resetEncoder();
+			if (reset) this.resetEncoder();
 			this.leds.color = { r: 0, g: 0, b: 0 };
 			this.read();
 		} catch (error) {

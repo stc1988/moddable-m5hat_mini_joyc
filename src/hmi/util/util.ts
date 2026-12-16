@@ -35,3 +35,13 @@ export interface JoystickPosition {
 export interface JoystickState extends JoystickPosition {
 	pressed: boolean;
 }
+
+export interface CounterOptions {
+	/** Issue the counter reset command during construction. Defaults to true. */
+	resetOnOpen?: boolean;
+}
+
+export function shouldResetCounter({ resetOnOpen = true }: CounterOptions): boolean {
+	if (typeof resetOnOpen !== "boolean") throw new TypeError("resetOnOpen must be a boolean");
+	return resetOnOpen;
+}

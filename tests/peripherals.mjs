@@ -391,3 +391,34 @@ test("Byte panel configuration changes the hardware mode and reads it back", () 
 		input.close();
 	}
 });
+
+for (const name of ["unit/encoder", "unit/8encoder", "unit/scroll"]) {
+	test(`${name}: resetOnOpen controls the reset command only`, () => {
+		const Driver = drivers.get(name);
+		const multi = name === "unit/8encoder";
+		class CountingBus extends Bus {
+			constructor(options) {
+				super(options);
+				this.memory[multi ? 0 : 0x10] = 42;
+			}
+		}
+		const sensor = { io: CountingBus, data: 1, clock: 2 };
+		for (const bad of [null, 0, "false"]) assert.throws(() => new Driver({ sensor, resetOnOpen: bad }), TypeError);
+		assert.equal(io.openCount, 0);
+		for (const opts of [{}, { resetOnOpen: true }, { resetOnOpen: false }]) {
+			const input = new Driver({ sensor, ...opts });
+			const bus = [...live][0];
+			const reset = () => [...bus.memory.slice(0x40, multi ? 0x48 : 0x41)];
+			const ones = Array(multi ? 8 : 1).fill(1);
+			assert.deepEqual(reset(), opts.resetOnOpen === false ? ones.map(() => 0) : ones);
+			if (opts.resetOnOpen === false) {
+				const sample = input.sample();
+				assert.equal(multi ? sample.encoders[0] : sample.value, 42);
+				if (multi) input.resetEncoders();
+				else input.resetEncoder();
+				assert.deepEqual(reset(), ones);
+			}
+			input.close();
+		}
+	});
+}
