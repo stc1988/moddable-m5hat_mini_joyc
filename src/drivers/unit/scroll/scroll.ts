@@ -49,7 +49,7 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 	public static readonly DEFAULT_HZ = 400_000;
 
 	public constructor(options: ScrollOptions) {
-		super(options, { address: Scroll.DEFAULT_ADDRESS, hz: Scroll.DEFAULT_HZ, name: "Scroll" });
+		super(options, { address: Scroll.DEFAULT_ADDRESS, hz: Scroll.DEFAULT_HZ });
 		try {
 			ownResource(this, this.led);
 			this.resetEncoder();

@@ -67,7 +67,7 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 	} as const;
 
 	public constructor(options: Encoder8Options) {
-		super(options, { address: Encoder8.DEFAULT_ADDRESS, hz: Encoder8.DEFAULT_HZ, name: "Encoder8" });
+		super(options, { address: Encoder8.DEFAULT_ADDRESS, hz: Encoder8.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
 			this.resetEncoders();

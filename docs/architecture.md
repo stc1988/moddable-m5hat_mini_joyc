@@ -33,6 +33,11 @@ manual LED mode, brightness 255, black input-off colors, and white input-on colo
 preserves persistent calibration as provisioning data. A successful analog read verifies the IO path, but cannot prove
 that the expected passive potentiometer is physically connected.
 
+The shared bus options type is `SMBusDeviceOptions` (formerly `SMBusPortOptions`). Angle and Fader export
+their existing sample names as aliases of `AnalogSample`. The polled constructor accepts `onSample` for
+compatibility. Handle synchronous errors with `try/catch` or pass `onError` to `watchInput`. The unused
+driver constructor `onError` option has been removed from the types.
+
 ## Samples and configuration
 
 `sample()` performs a fresh synchronous read and returns a new object, including host capture `time` in milliseconds

@@ -26,9 +26,7 @@ export interface ByteButtonOptions extends BytePanelOptions<ByteButtonIO> {}
 // https://docs.m5stack.com/ja/unit/Unit%20ByteButton
 export default class ByteButton extends BytePanel<ByteButtonIOInstance, ByteButtonState> {
 	public static readonly DEFAULT_ADDRESS = 0x47;
-	public static readonly DEFAULT_HZ = 400_000;
-	public static readonly BUTTON_COUNT = 8;
-	public static readonly LED_COUNT = 9;
+	public static readonly BUTTON_COUNT = BytePanel.INPUT_COUNT;
 
 	public static readonly LED_MODE = {
 		MANUAL: 0,
@@ -36,7 +34,7 @@ export default class ByteButton extends BytePanel<ByteButtonIOInstance, ByteButt
 	} as const;
 
 	public constructor(options: ByteButtonOptions) {
-		super(options, ByteButton.DEFAULT_ADDRESS, "bytebutton");
+		super(options, ByteButton.DEFAULT_ADDRESS);
 	}
 
 	public read(): ByteButtonState {

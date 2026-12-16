@@ -1,6 +1,6 @@
 import Led, { scaleColor } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
-import { busFor, SMBusDevice, type SMBusInstance, type SMBusIO, type SMBusPortOptions } from "hmi/smbus";
+import { busFor, SMBusDevice, type SMBusDeviceOptions, type SMBusInstance, type SMBusIO } from "hmi/smbus";
 import type { JoystickPosition, JoystickState } from "hmi/util";
 import { integerInRange, type RGBColor } from "hmi/util";
 
@@ -15,7 +15,7 @@ export type JoyStick2IO = SMBusIO<JoyStick2IOInstance>;
 export type JoyStick2Position = JoystickPosition;
 export type JoyStick2State = JoystickState;
 
-export interface JoyStick2Options extends SMBusPortOptions<JoyStick2IO> {}
+export interface JoyStick2Options extends SMBusDeviceOptions<JoyStick2IO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit-JoyStick2
 export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick2State> {
@@ -37,7 +37,7 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 	} as const;
 
 	public constructor(options: JoyStick2Options) {
-		super(options, { address: JoyStick2.DEFAULT_ADDRESS, hz: JoyStick2.DEFAULT_HZ, name: "JoyStick2" });
+		super(options, { address: JoyStick2.DEFAULT_ADDRESS, hz: JoyStick2.DEFAULT_HZ });
 		try {
 			ownResource(this, this.led);
 			this.led.color = { r: 0, g: 0, b: 0 };

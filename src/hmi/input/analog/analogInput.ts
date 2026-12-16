@@ -4,6 +4,10 @@ export interface AnalogInputSample {
 	position: number;
 }
 
+export interface AnalogSample extends AnalogInputSample {
+	time: number;
+}
+
 export interface AnalogIOOptions {
 	pin: number;
 	resolution?: number;

@@ -1,7 +1,7 @@
 export interface PeripheralOptions {
 	target?: unknown;
+	/** Accepted for sensor compatibility. Polled drivers report interrupt: false and never call it. */
 	onSample?: () => void;
-	onError?: () => void;
 }
 export interface Resource {
 	close(): void;

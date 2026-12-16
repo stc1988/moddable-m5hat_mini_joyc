@@ -9,14 +9,12 @@ export interface SMBusInstance {
 export type I2COptions = ConstructorParameters<typeof I2C>[0];
 type SMBusOptions = ConstructorParameters<typeof SMBus>[0];
 export type SMBusIO<Bus extends SMBusInstance = SMBusInstance> = new (options: SMBusOptions) => Bus;
-export interface SMBusPortOptions<IO extends SMBusIO = SMBusIO> extends PeripheralOptions {
+export interface SMBusDeviceOptions<IO extends SMBusIO = SMBusIO> extends PeripheralOptions {
 	sensor?: Partial<Omit<SMBusOptions, "address" | "hz">> & { io?: IO; address?: number; hz?: number };
 }
-export interface SMBusDeviceOptions<IO extends SMBusIO = SMBusIO> extends SMBusPortOptions<IO> {}
 export interface SMBusDeviceDefaults {
 	address: number;
 	hz: number;
-	name: string;
 	port?: "default" | "hat";
 }
 interface Connection {

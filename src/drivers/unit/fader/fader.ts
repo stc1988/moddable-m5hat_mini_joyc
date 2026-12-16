@@ -1,14 +1,10 @@
-import AnalogInput, { type AnalogSensorOptions } from "hmi/input/analog";
+import AnalogInput, { type AnalogSample, type AnalogSensorOptions } from "hmi/input/analog";
 import Led, { LedCollection, scaleColor } from "hmi/led";
 import Peripheral, { assertOpen, optionsObject, ownResource, type PeripheralOptions } from "hmi/peripheral";
 import { integerInRange, type RGBColor } from "hmi/util";
 import NeoPixel from "neopixel";
 
-export interface FaderSample {
-	raw: number;
-	position: number;
-	time: number;
-}
+export type FaderSample = AnalogSample;
 
 export interface FaderOptions extends PeripheralOptions {
 	sensor?: AnalogSensorOptions;

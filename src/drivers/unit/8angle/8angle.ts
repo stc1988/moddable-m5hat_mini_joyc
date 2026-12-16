@@ -65,7 +65,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 	} as const;
 
 	public constructor(options: Angle8Options) {
-		super(options, { address: Angle8.DEFAULT_ADDRESS, hz: Angle8.DEFAULT_HZ, name: "Angle8" });
+		super(options, { address: Angle8.DEFAULT_ADDRESS, hz: Angle8.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
 			this.leds.color = { r: 0, g: 0, b: 0 };

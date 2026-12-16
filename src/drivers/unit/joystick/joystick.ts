@@ -1,5 +1,5 @@
 import { assertOpen } from "hmi/peripheral";
-import { busFor, SMBusDevice, type SMBusInstance, type SMBusIO, type SMBusPortOptions } from "hmi/smbus";
+import { busFor, SMBusDevice, type SMBusDeviceOptions, type SMBusInstance, type SMBusIO } from "hmi/smbus";
 import type { JoystickPosition, JoystickState } from "hmi/util";
 
 export interface JoyStickIOInstance extends SMBusInstance {
@@ -11,7 +11,7 @@ export type JoyStickIO = SMBusIO<JoyStickIOInstance>;
 export type JoyStickPosition = JoystickPosition;
 export type JoyStickState = JoystickState;
 
-export interface JoyStickOptions extends SMBusPortOptions<JoyStickIO> {}
+export interface JoyStickOptions extends SMBusDeviceOptions<JoyStickIO> {}
 
 // https://docs.m5stack.com/ja/unit/joystick_1.1
 export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickState> {
@@ -20,7 +20,7 @@ export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickSt
 	public static readonly STATE_LENGTH = 3;
 
 	public constructor(options: JoyStickOptions) {
-		super(options, { address: JoyStick.DEFAULT_ADDRESS, hz: JoyStick.DEFAULT_HZ, name: "JoyStick" });
+		super(options, { address: JoyStick.DEFAULT_ADDRESS, hz: JoyStick.DEFAULT_HZ });
 		try {
 			this.read();
 		} catch (error) {

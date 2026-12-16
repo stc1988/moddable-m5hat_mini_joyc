@@ -69,7 +69,7 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 	}
 
 	public constructor(options: EncoderOptions) {
-		super(options, { address: Encoder.DEFAULT_ADDRESS, hz: Encoder.DEFAULT_HZ, name: "Encoder" });
+		super(options, { address: Encoder.DEFAULT_ADDRESS, hz: Encoder.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
 			this.configure({ mode: 0 });

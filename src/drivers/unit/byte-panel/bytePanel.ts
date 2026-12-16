@@ -39,7 +39,6 @@ const REGISTER = {
 	I2C_ADDRESS: 0xff,
 } as const;
 
-const DEFAULT_HZ = 400_000;
 const INPUT_COUNT = 8;
 const LED_COUNT = 9;
 
@@ -60,11 +59,12 @@ export default abstract class BytePanel<
 		),
 	);
 
+	public static readonly DEFAULT_HZ = 400_000;
 	public static readonly INPUT_COUNT = INPUT_COUNT;
 	public static readonly LED_COUNT = LED_COUNT;
 
-	protected constructor(options: BytePanelOptions<BytePanelIO<Bus>>, defaultAddress: number, name: string) {
-		super(options, { address: defaultAddress, hz: DEFAULT_HZ, name });
+	protected constructor(options: BytePanelOptions<BytePanelIO<Bus>>, defaultAddress: number) {
+		super(options, { address: defaultAddress, hz: BytePanel.DEFAULT_HZ });
 		try {
 			ownResource(this, this.leds);
 			this.configure({ ledMode: 0 });

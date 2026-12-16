@@ -1,10 +1,6 @@
-import AnalogInput, { type AnalogSensorOptions } from "hmi/input/analog";
+import AnalogInput, { type AnalogSample, type AnalogSensorOptions } from "hmi/input/analog";
 import Peripheral, { assertOpen, ownResource, type PeripheralOptions } from "hmi/peripheral";
-export interface AngleSample {
-	raw: number;
-	position: number;
-	time: number;
-}
+export type AngleSample = AnalogSample;
 export interface AngleOptions extends PeripheralOptions {
 	sensor?: AnalogSensorOptions;
 }
