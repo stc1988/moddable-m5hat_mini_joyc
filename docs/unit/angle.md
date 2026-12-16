@@ -27,18 +27,9 @@ const watcher = watchInput(input, {
 
 ## Common sensor API
 
-`sample()` returns a fresh `{ raw, position, time }` object. `time` records host capture time in milliseconds since the Unix
-epoch. Values are read when requested; there is no cached sample or internal polling timer. Multiple register reads in a
-sample are sequential, so the snapshot is not a hardware-atomic transaction.
-
-`configure(options)` changes only recognized properties present at the root of `options`. Unknown properties are ignored;
-omitted properties are preserved. `configuration` returns a fresh report including `interrupt: false`, since these drivers
-provide no hardware sample-ready notifications. An `onSample` option is therefore not retained or called. Polling, deadband,
-and change detection belong to the caller; [watchInput](../watch.md) provides a helper. Include its manifest when using the example. See [architecture and migration](../architecture.md).
-
-`target` is copied from the constructor options when present and remains an ordinary, writable/deletable property.
-`close()` and its `[Symbol.dispose]` alias release resources once. Other driver operations throw after close. IO errors
-from construction, reads, and configuration propagate synchronously.
+`sample()` returns a fresh `{ raw, position, time }` object. `time` is the capture time in milliseconds since the Unix epoch.
+See [shared sampling and configuration](../architecture.md#samples-and-configuration) and
+[resource ownership](../architecture.md#common-core). Include the [watchInput manifest](../watch.md) for the example above.
 
 ## Configuration and initialization
 
@@ -48,4 +39,4 @@ There are currently no sensor configuration properties. `configure({})` is valid
 
 - `readRaw()` returns the ADC count without normalization. Use `sample()` for the complete reading.
 
-`position` is the raw value divided by the maximum for the IO resolution.
+`position` is the raw value divided by the maximum for the IO resolution. Set `sensor.invert` to `true` to reverse that direction.

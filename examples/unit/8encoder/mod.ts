@@ -13,7 +13,7 @@ export async function main(): Promise<void> {
 					b: value < 0 ? 64 : 0,
 				};
 			}
-			input.leds.get(8).color = { r: sample.switchOn ? 0 : 64, g: sample.switchOn ? 64 : 0, b: 0 };
+			input.leds.get(Encoder8.SWITCH_LED).color = { r: sample.switchOn ? 0 : 64, g: sample.switchOn ? 64 : 0, b: 0 };
 			trace(`[Encoder8] ${JSON.stringify(sample)}\n`);
 		},
 	});

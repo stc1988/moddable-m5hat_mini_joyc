@@ -134,7 +134,7 @@ Close one instance before reusing the same address/pins for another. `MockSMBus`
 
 `hmi/watch` is an application helper above the standard sensor drivers. `watchInput(source, options)` returns an
 `InputWatcher` that owns a timer and comparison snapshots. It reports the first available sample and subsequent changes,
-skips capture metadata, applies native-unit numeric deadband, and always reports button/switch transitions. Analog
+skips capture metadata, applies native-unit numeric deadband, and reports button/switch transitions by default. Use `discrete` and `ignore` for additional top-level fields. Analog
 comparison uses raw values rather than the derived normalized position. A custom predicate can override this policy.
 
 Callbacks are copied privately, delivered only on timer ticks, and invoked with the source as `this`. Both stop and close

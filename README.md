@@ -80,6 +80,19 @@ Custom application loops can still call `sample()` directly. The previous driver
 [architecture and migration guide](docs/architecture.md) for breaking changes. Device-specific register operations and
 RGB [LED objects](docs/led.md) extend the common sensor API.
 
+### Upgrading existing applications
+
+| Task                   | Recommended API                                                        |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Capture an input       | `input.sample()` on every product, `input.readRaw()` for ADC counts    |
+| Set and inspect a mode | `input.configure({ mode })` and `input.configuration.mode` on Encoder  |
+| Set a color            | `input.led.color`, `input.leds.get(index).color` or `input.leds.color` |
+| Read hardware color    | `input.readLed(...)` on devices that support readback                  |
+| Monitor input          | `watchInput(input, options)` from `hmi/watch`                          |
+
+See [removed settings accessors](docs/architecture.md#settings-migration), [input changes](docs/architecture.md#migration-from-the-polling-api)
+and [LED migration](docs/led.md#migration). The LED getters return the requested color before brightness scaling.
+
 ## Development
 
 Install the development dependencies, then format, lint, and type-check the project:

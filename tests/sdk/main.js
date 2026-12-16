@@ -47,6 +47,13 @@ function verify(input) {
 	if (first === second || typeof first.time !== "number") throw new Error("invalid sample");
 	if (input.configuration.interrupt !== false) throw new Error("unexpected notifications");
 	if (input[Symbol.dispose] !== input.close) throw new Error("dispose must alias close");
+	if (input.readRaw && input.readRaw() !== first.raw) throw new Error("raw ADC mismatch");
+	if (input.leds) {
+		input.leds.color = { r: 30, g: 10, b: 20 };
+		const firstLed = input.leds.get(0);
+		firstLed.brightness = 128;
+		if (firstLed.color.r !== 30) throw new Error("LED color lost");
+	}
 	const leds = input.leds ?? input.led;
 	if (leds) {
 		leds.rainbow();
@@ -73,7 +80,7 @@ export default function () {
 	const watcher = watchInput(
 		{
 			sample() {
-				return { value: Math.min(reads++, 3), time: Date.now() };
+				return { value: Math.min(reads++, 3), noise: reads * 10, time: Date.now() };
 			},
 			close() {
 				closes++;
@@ -82,6 +89,7 @@ export default function () {
 		{
 			interval: 1,
 			deadband: 2,
+			ignore: ["noise"],
 			closeSource: true,
 			onChanged(sample, previous) {
 				notifications++;
