@@ -18,6 +18,9 @@
 
 ## Setup
 
+The examples target Moddable SDK 10.5.0. The shared host explicitly includes Digital IO because the ESP32
+Analog IO implementation needs `digitalbank.h` when building for CoreS3.
+
 Build and install the shared mod host from the `examples` directory. Use the target that matches the product category:
 
 ```sh

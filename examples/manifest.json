@@ -4,6 +4,7 @@
 		"$(MODULES)/base/modules/manifest.json",
 		"$(MODULES)/drivers/neopixel/manifest.json",
 		"$(MODDABLE)/modules/embedded/io/analog",
+		"$(MODDABLE)/modules/embedded/io/digital",
 		"$(MODDABLE)/modules/embedded/io/i2c"
 	],
 	"defines": {
