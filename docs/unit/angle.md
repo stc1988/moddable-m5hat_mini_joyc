@@ -46,7 +46,6 @@ There are currently no sensor configuration properties. `configure({})` is valid
 
 ## Product extensions
 
-- `read()`: returns `number`.
-- `readSample()`: returns `AngleSample`.
+- `readRaw()` returns the ADC count without normalization. Use `sample()` for the complete reading.
 
 `position` is the raw value divided by the maximum for the IO resolution.

@@ -47,8 +47,7 @@ from construction, reads, and configuration propagate synchronously.
 
 ## Product extensions
 
-- `read()`: returns `number`.
-- `readSample()`: returns `FaderSample`.
+- `readRaw()` returns the ADC count without normalization. Use `sample()` for the complete reading.
 - `setLed(column: FaderLedColumn, level: number, color: RGBColor, update = true)`: returns `void`.
 - `setLevel(level: number, color: RGBColor, update = true)`: returns `void`.
 - `fillColumn(column: FaderLedColumn, color: RGBColor, update = true)`: returns `void`.

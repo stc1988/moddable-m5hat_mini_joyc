@@ -56,7 +56,7 @@ export default class Fader extends Peripheral {
 			ownResource(this, this.leds);
 			this.configure({ brightness: 128 });
 			this.leds.color = { r: 0, g: 0, b: 0 };
-			this.#sensor.read();
+			this.#sensor.readRaw();
 		} catch (error) {
 			this.close();
 			throw error;
@@ -74,17 +74,12 @@ export default class Fader extends Peripheral {
 	}
 	public sample(): FaderSample {
 		assertOpen(this);
-		return { ...this.#sensor.read(), time: Date.now() };
+		return this.#sensor.sample();
 	}
 
-	public read(): number {
+	public readRaw(): number {
 		assertOpen(this);
 		return this.#sensor.readRaw();
-	}
-
-	public readSample(): FaderSample {
-		assertOpen(this);
-		return this.sample();
 	}
 
 	public static ledIndex(column: FaderLedColumn, level: number): number {

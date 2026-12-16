@@ -60,13 +60,13 @@ export default class AnalogInput {
 		return io.read();
 	}
 
-	read(): AnalogInputSample {
+	sample(): AnalogSample {
 		const io = this.#io;
 		if (!io) throw new Error("analog input is closed");
 
 		const raw = io.read();
 		const maximum = 2 ** io.resolution - 1;
 		const position = raw / maximum;
-		return { raw, position: this.#invert ? 1 - position : position };
+		return { raw, position: this.#invert ? 1 - position : position, time: Date.now() };
 	}
 }

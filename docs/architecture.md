@@ -42,7 +42,7 @@ driver constructor `onError` option has been removed from the types.
 
 `sample()` performs a fresh synchronous read and returns a new object, including host capture `time` in milliseconds
 since the Unix epoch. SMBus products inherit this method from `SMBusDevice` and implement the typed `read()` that supplies the sample fields.
-Analog products keep a separate `sample()` because their `read()` returns a raw number.
+Analog products delegate sampling and normalization to `AnalogInput`. Their `readRaw()` returns only the ADC count.
 Composite register reads are sequential rather than hardware-atomic. These devices expose current
 values without a sample-ready flag; no cached old sample is returned. Future drivers with a ready flag must return
 `undefined` when no new sample is available.
@@ -90,7 +90,7 @@ This is a breaking API change:
 
 - Pass an options object: `new Encoder({})` uses the standard IO and product wiring. Partial `sensor` overrides remain supported.
 - Analog products accept optional `sensor: { io?, pin? }`; Fader also accepts optional `leds: { io?, pin? }`.
-- Use `sample()` for common input access. Product `read()` methods remain available with their existing data shape.
+- Use `sample()` for common input access. For Angle and Fader replace `readSample()` with `sample()` and `read()` with `readRaw()`. SMBus `read()` remains available for untimestamped state.
 - Replace driver callbacks, `start`, `stop`, `pollingInterval`, and `deadband` with `watchInput(driver, options)` from `hmi/watch`, or an application-owned polling loop and change comparison. Internal polling/input-controller modules and their callback types have been removed.
 - Move MiniJoyC `readMode` and Fader `brightness` constructor settings to `configure()` after construction.
 - Clear application-owned timers before closing the driver. Close cancels product-owned LED animation timers only.

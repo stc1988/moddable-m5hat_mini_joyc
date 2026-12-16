@@ -10,7 +10,7 @@ export default class Angle extends Peripheral {
 		super(options);
 		try {
 			this.#sensor = ownResource(this, new AnalogInput(options.sensor));
-			this.#sensor.read();
+			this.#sensor.readRaw();
 		} catch (error) {
 			this.close();
 			throw error;
@@ -18,13 +18,10 @@ export default class Angle extends Peripheral {
 	}
 	public sample(): AngleSample {
 		assertOpen(this);
-		return { ...this.#sensor.read(), time: Date.now() };
+		return this.#sensor.sample();
 	}
-	public read(): number {
+	public readRaw(): number {
 		assertOpen(this);
 		return this.#sensor.readRaw();
-	}
-	public readSample(): AngleSample {
-		return this.sample();
 	}
 }

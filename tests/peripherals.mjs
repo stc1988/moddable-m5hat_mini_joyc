@@ -206,6 +206,7 @@ for (const [name, Driver] of drivers) {
 			assert.notEqual(sample, input.sample());
 			assert.ok(sample.time >= before && sample.time <= Date.now());
 			assert.equal(sample.raw, 1024);
+			assert.equal(input.readRaw(), 1024);
 			assert.equal(sample.position, name === "unit/angle" ? 1024 / 4095 : 1 - 1024 / 4095);
 			const analog = [...live].find((resource) => resource instanceof Analog);
 			assert.equal(analog.options.custom, "analog option");
