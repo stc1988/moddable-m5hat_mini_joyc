@@ -103,11 +103,6 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 		return busFor(this).readUint8(Encoder.REGISTER.BUTTON) !== 0;
 	}
 
-	public setMode(mode: EncoderMode): void {
-		assertOpen(this);
-		this.configure({ mode });
-	}
-
 	#writeLed(index: number, color: RGBColor): void {
 		busFor(this).writeBuffer(
 			Encoder.REGISTER.RGB_LED,

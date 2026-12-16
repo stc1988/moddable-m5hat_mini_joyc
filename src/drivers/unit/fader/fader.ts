@@ -77,16 +77,6 @@ export default class Fader extends Peripheral {
 		return { ...this.#sensor.read(), time: Date.now() };
 	}
 
-	public get brightness(): number {
-		assertOpen(this);
-		return this.#leds.brightness;
-	}
-
-	public set brightness(value: number) {
-		assertOpen(this);
-		this.configure({ brightness: value });
-	}
-
 	public read(): number {
 		assertOpen(this);
 		return this.#sensor.readRaw();

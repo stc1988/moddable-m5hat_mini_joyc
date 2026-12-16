@@ -61,14 +61,4 @@ export default class ByteButton extends BytePanel<ByteButtonIOInstance, ByteButt
 		assertOpen(this);
 		return getInputLed(this, button, pressed);
 	}
-
-	public setLedMode(mode: ByteButtonLedMode): void {
-		assertOpen(this);
-		this.configure({ ledMode: mode });
-	}
-
-	public getLedMode(): ByteButtonLedMode {
-		assertOpen(this);
-		return this.configuration.ledMode;
-	}
 }

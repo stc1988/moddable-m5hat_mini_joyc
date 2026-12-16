@@ -88,10 +88,6 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 	public get configuration(): { interrupt: boolean; readMode: MiniJoyCReadMode } {
 		return { ...super.configuration, readMode: this.#readMode };
 	}
-	public get readMode(): MiniJoyCReadMode {
-		assertOpen(this);
-		return this.#readMode;
-	}
 	public set readMode(value: MiniJoyCReadMode) {
 		this.configure({ readMode: value });
 	}
@@ -100,7 +96,6 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		super(options, { address: MiniJoyC.DEFAULT_ADDRESS, hz: MiniJoyC.DEFAULT_HZ, port: "hat" });
 		try {
 			ownResource(this, this.led);
-			this.configure({ readMode: "pos8" });
 			Timer.delay(10);
 			this.led.color = { r: 0, g: 0, b: 0 };
 			this.read();
@@ -118,7 +113,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	public readXY(mode: MiniJoyCReadMode = this.readMode): MiniJoyCPosition {
+	public readXY(mode: MiniJoyCReadMode = this.#readMode): MiniJoyCPosition {
 		assertOpen(this);
 		switch (readMode(mode)) {
 			case "adc":

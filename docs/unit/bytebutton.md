@@ -52,8 +52,8 @@ LED indices are `0` through `8`; LEDs 0 through 7 correspond to the buttons and 
 - `leds.get(led).brightness = brightness` and `readLedBrightness(led)` access the per-LED brightness from `0` through `255`.
 - `leds.get(led).color = { r, g, b }` and `readLed(led)` access full RGB888 colors in manual mode.
 - `setLedCompact(led, { r, g, b })` writes the protocol's compact RGB233 representation.
-- `setLedMode(ByteButton.LED_MODE.MANUAL)` displays the colors set with `leds.get(led).color` or `setLedCompact`.
-- `setLedMode(ByteButton.LED_MODE.BUTTON)` lets the device select colors from each button's pressed state.
+- `configure({ ledMode: ByteButton.LED_MODE.MANUAL })` displays the colors set with `leds.get(led).color` or `setLedCompact`.
+- `configure({ ledMode: ByteButton.LED_MODE.BUTTON })` lets the device select colors from each button's pressed state.
 - `setButtonLed(button, pressed, { r, g, b })` and `getButtonLed(button, pressed)` configure those automatic colors.
 
 ## Device settings

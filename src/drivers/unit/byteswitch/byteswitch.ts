@@ -61,14 +61,4 @@ export default class ByteSwitch extends BytePanel<ByteSwitchIOInstance, ByteSwit
 		assertOpen(this);
 		return getInputLed(this, switchIndex, on);
 	}
-
-	public setLedMode(mode: ByteSwitchLedMode): void {
-		assertOpen(this);
-		this.configure({ ledMode: mode });
-	}
-
-	public getLedMode(): ByteSwitchLedMode {
-		assertOpen(this);
-		return this.configuration.ledMode;
-	}
 }

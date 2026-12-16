@@ -52,8 +52,8 @@ LED indices are `0` through `8`; LEDs 0 through 7 correspond to the switches and
 - `leds.get(led).brightness = brightness` and `readLedBrightness(led)` access the per-LED brightness from `0` through `255`.
 - `leds.get(led).color = { r, g, b }` and `readLed(led)` access full RGB888 colors in manual mode.
 - `setLedCompact(led, { r, g, b })` writes the protocol's compact RGB233 representation.
-- `setLedMode(ByteSwitch.LED_MODE.MANUAL)` displays the colors set with `leds.get(led).color` or `setLedCompact`.
-- `setLedMode(ByteSwitch.LED_MODE.SWITCH)` lets the device select colors from each switch's state.
+- `configure({ ledMode: ByteSwitch.LED_MODE.MANUAL })` displays the colors set with `leds.get(led).color` or `setLedCompact`.
+- `configure({ ledMode: ByteSwitch.LED_MODE.SWITCH })` lets the device select colors from each switch's state.
 - `setSwitchLed(switchIndex, on, { r, g, b })` and `getSwitchLed(switchIndex, on)` configure those automatic colors.
 
 ## Device settings

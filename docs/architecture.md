@@ -72,6 +72,18 @@ settings are fixed at construction and cannot be changed through configure.
 collections, colors, brightness, and a shared animation timer. Products own and close these objects before the underlying
 hardware. Fader batches pixel updates through one flush per output. See [LED API](led.md).
 
+## Settings migration
+
+| Removed API                            | Write                       | Read                       |
+| -------------------------------------- | --------------------------- | -------------------------- |
+| Encoder `setMode`                      | `configure({ mode })`       | `configuration.mode`       |
+| MiniJoyC `readMode`                    | `configure({ readMode })`   | `configuration.readMode`   |
+| Fader `brightness`                     | `configure({ brightness })` | `configuration.brightness` |
+| Byte panel `setLedMode` / `getLedMode` | `configure({ ledMode })`    | `configuration.ledMode`    |
+
+Fader hardware brightness is independent of logical LED brightness. In JavaScript, assigning a removed
+accessor can silently create an ordinary property. Migrate those assignments before upgrading.
+
 ## Migration from the polling API
 
 This is a breaking API change:

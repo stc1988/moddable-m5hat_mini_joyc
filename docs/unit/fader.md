@@ -43,7 +43,7 @@ from construction, reads, and configuration propagate synchronously.
 
 ## Configuration and initialization
 
-`configure({ brightness })` sets hardware brightness to an integer from `0` through `255`. `configuration.brightness` and the `brightness` accessor report it. Construction sets brightness to `128` and clears the LEDs. Out-of-range or fractional components throw instead of being clamped or rounded.
+`configure({ brightness })` sets hardware brightness to an integer from `0` through `255`. `configuration.brightness` reports it. Construction sets brightness to `128` and clears the LEDs. Out-of-range or fractional components throw instead of being clamped or rounded.
 
 ## Product extensions
 

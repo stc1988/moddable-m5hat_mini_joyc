@@ -98,7 +98,7 @@ test("configuration reports preserve omitted settings and reject invalid values"
 	assert.equal(encoder.configuration.mode, 1);
 	encoder.close();
 	const fader = new Fader(optionsFor("unit/fader"));
-	assert.equal(fader.brightness, 128);
+	assert.equal(fader.configuration.brightness, 128);
 	fader.configure({ brightness: 64 });
 	fader.configure({ ignored: true });
 	assert.equal(fader.configuration.brightness, 64);
@@ -375,4 +375,18 @@ test("Byte panel compact writes update the logical color without resending brigh
 	panel.leds[0].color = color;
 	assert.equal(io.operations - before, 1);
 	assert.deepEqual(panel.readLed(0), color);
+});
+
+test("Byte panel configuration changes the hardware mode and reads it back", () => {
+	for (const name of ["unit/bytebutton", "unit/byteswitch"]) {
+		const Panel = drivers.get(name);
+		const input = new Panel(optionsFor(name));
+		const bus = [...live][0];
+		input.configure({ ledMode: 1 });
+		assert.equal(bus.memory[0x19], 1);
+		bus.memory[0x19] = 0;
+		assert.equal(input.configuration.ledMode, 0);
+		assert.throws(() => input.configure({ ledMode: 2 }), RangeError);
+		input.close();
+	}
 });

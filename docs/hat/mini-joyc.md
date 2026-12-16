@@ -42,12 +42,12 @@ from construction, reads, and configuration propagate synchronously.
 
 ## Configuration and initialization
 
-`configure({ readMode: "adc" | "pos8" | "pos10" })` selects the sample representation. `configuration.readMode` reports the setting; the `readMode` accessor delegates to the same configuration. Construction defaults to `"pos8"`. Persistent calibration is device provisioning data and is preserved. Construction also clears the LED.
+`configure({ readMode: "adc" | "pos8" | "pos10" })` selects the sample representation. `configuration.readMode` reports the setting. Construction defaults to `"pos8"`. Persistent calibration is device provisioning data and is preserved. Construction also clears the LED.
 
 ## Product extensions
 
 - `read()`: returns `MiniJoyCState`.
-- `readXY(mode: MiniJoyCReadMode = this.readMode)`: returns `MiniJoyCPosition`.
+- `readXY(mode?: MiniJoyCReadMode)`: returns `MiniJoyCPosition`.
 - `readADC()`: returns `MiniJoyCPosition`.
 - `readPosition8Bit()`: returns `MiniJoyCPosition`.
 - `readPosition10Bit()`: returns `MiniJoyCPosition`.

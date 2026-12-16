@@ -47,8 +47,8 @@ from construction, reads, and configuration propagate synchronously.
 
 ## Encoder mode and value
 
-- `setMode(Encoder.MODE.PULSE)` selects the default pulse-counting mode.
-- `setMode(Encoder.MODE.AB)` selects AB mode.
+- `configure({ mode: Encoder.MODE.PULSE })` selects the default pulse-counting mode.
+- `configure({ mode: Encoder.MODE.AB })` selects AB mode.
 - `setEncoder(value)` writes a signed 16-bit accumulated value.
 - `resetEncoder()` uses the dedicated firmware reset command.
 

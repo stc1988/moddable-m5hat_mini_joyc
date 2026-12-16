@@ -63,7 +63,7 @@ LEDs to black. Getters describe requested state, not a hardware read.
 ## Device modes and existing operations
 
 ByteButton/ByteSwitch constructors restore manual LED mode. Use `configure({ ledMode: Class.LED_MODE.MANUAL })`
-(or the `setLedMode` product extension) when returning from automatic mode to manual colors and animations. State-dependent colors remain available through `setButtonLed` and
+when returning from automatic mode to manual colors and animations. State-dependent colors remain available through `setButtonLed` and
 `setSwitchLed` in automatic mode.
 
 ### Migration
