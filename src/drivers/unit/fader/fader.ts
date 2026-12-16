@@ -56,7 +56,7 @@ export default class Fader extends Peripheral {
 			if (options.leds !== undefined) optionsObject(options.leds);
 			const LedIO = options.leds?.io === undefined ? NeoPixel : options.leds.io;
 			if (typeof LedIO !== "function") throw new TypeError("leds.io must be a constructor");
-			this.#sensor = ownResource(this, new AnalogInput({ ...options.sensor, invert: true }));
+			this.#sensor = ownResource(this, new AnalogInput({ invert: true, ...options.sensor }));
 			this.#leds = ownResource(
 				this,
 				new LedIO({ ...options.leds, pin: options.leds?.pin ?? 9, length: Fader.LED_COUNT, order: "GRB" }),

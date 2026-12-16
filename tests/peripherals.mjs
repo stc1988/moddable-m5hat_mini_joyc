@@ -299,3 +299,29 @@ test("partial overrides replace only specified IO and connection settings", () =
 		delete globalThis.device;
 	}
 });
+
+test("Fader accepts an explicit non-inverted axis", (t) => {
+	const options = optionsFor("unit/fader");
+	const fader = new Fader({ ...options, sensor: { ...options.sensor, invert: false } });
+	t.after(() => fader.close());
+	assert.equal(fader.sample().position, 1024 / 4095);
+});
+test("Byte panels initialize each brightness register exactly once", () => {
+	const writes = [];
+	class PanelBus extends Bus {
+		writeUint8(register, value) {
+			if (register >= 0x10 && register <= 0x18) writes.push([register, value]);
+			super.writeUint8(register, value);
+		}
+	}
+	for (const name of ["unit/bytebutton", "unit/byteswitch"]) {
+		const Driver = drivers.get(name);
+		writes.length = 0;
+		const panel = new Driver({ sensor: { io: PanelBus, data: 1, clock: 2 } });
+		panel.close();
+		assert.deepEqual(
+			writes,
+			Array.from({ length: 9 }, (_, i) => [0x10 + i, 255]),
+		);
+	}
+});

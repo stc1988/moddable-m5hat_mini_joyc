@@ -68,7 +68,6 @@ export default abstract class BytePanel<
 		try {
 			ownResource(this, this.leds);
 			this.configure({ ledMode: 0 });
-			for (let index = 0; index < LED_COUNT; index++) this.setLedBrightness(index, 255);
 			this.leds.color = { r: 0, g: 0, b: 0 };
 			for (let index = 0; index < INPUT_COUNT; index++) {
 				setInputLed(this, index, false, { r: 0, g: 0, b: 0 });

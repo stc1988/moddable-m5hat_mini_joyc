@@ -56,7 +56,7 @@ from construction, reads, and configuration propagate synchronously.
 - `fill(color: RGBColor)`: returns `void`.
 - `show()`: returns `void`.
 
-`position` is inverted so it increases from the physical low end to the high end. LED indices run from 0 through 13; each column has 7 levels.
+`position` is inverted by default so it increases from the physical low end to the high end. Pass `sensor: { invert: false }` to use the raw ADC direction. LED indices run from 0 through 13; each column has 7 levels.
 
 ## Common LED objects
 
