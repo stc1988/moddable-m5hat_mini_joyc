@@ -46,7 +46,13 @@ export function changeAddress(instance: object, register: number, address: numbe
 	(connection.bus as SMBusInstance & { writeUint8(register: number, value: number): void }).writeUint8(register, next);
 	Timer.delay(delay);
 }
-export class SMBusDevice<Bus extends SMBusInstance> extends Peripheral {
+export abstract class SMBusDevice<Bus extends SMBusInstance, State extends object = object> extends Peripheral {
+	abstract read(): State;
+	sample(): State & { time: number } {
+		assertOpen(this);
+		return { ...this.read(), time: Date.now() };
+	}
+
 	// Type-only brand preserves the injected bus type without exposing it at runtime.
 	declare private busType: Bus;
 	protected constructor(options: SMBusDeviceOptions<SMBusIO<Bus>>, defaults: SMBusDeviceDefaults) {

@@ -25,7 +25,7 @@ export type EncoderMode = 0 | 1;
 export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO> {}
 
 // https://docs.m5stack.com/en/unit/encoder
-export default class Encoder extends SMBusDevice<EncoderIOInstance> {
+export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState> {
 	readonly leds = new LedCollection(
 		Array.from(
 			{ length: 2 },
@@ -80,11 +80,6 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): EncoderState & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): EncoderState {

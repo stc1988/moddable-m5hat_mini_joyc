@@ -42,7 +42,7 @@ const REGISTER = {
 } as const;
 
 // https://docs.m5stack.com/ja/unit/UNIT-Scroll
-export default class Scroll extends SMBusDevice<ScrollIOInstance> {
+export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
 	static readonly DEFAULT_ADDRESS = 0x40;
@@ -59,11 +59,6 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): ScrollState & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): ScrollState {

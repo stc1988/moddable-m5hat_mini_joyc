@@ -54,7 +54,7 @@ function calibrationValue(value: number): number {
 }
 
 // https://docs.m5stack.com/en/hat/MiniJoyC
-export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance> {
+export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCState> {
 	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
 	static readonly DEFAULT_ADDRESS = 0x54;
@@ -108,11 +108,6 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): MiniJoyCState & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): MiniJoyCState {

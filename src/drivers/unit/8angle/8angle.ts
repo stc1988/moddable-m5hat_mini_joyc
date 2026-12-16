@@ -36,7 +36,7 @@ export type Angle8Resolution = 8 | 12;
 export interface Angle8Options extends SMBusDeviceOptions<Angle8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Angle
-export default class Angle8 extends SMBusDevice<Angle8IOInstance> {
+export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 	readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },
@@ -74,11 +74,6 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): Angle8State & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): Angle8State {

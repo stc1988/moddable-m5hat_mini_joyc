@@ -14,7 +14,7 @@ export type JoyStickState = JoystickState;
 export interface JoyStickOptions extends SMBusPortOptions<JoyStickIO> {}
 
 // https://docs.m5stack.com/ja/unit/joystick_1.1
-export default class JoyStick extends SMBusDevice<JoyStickIOInstance> {
+export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickState> {
 	static readonly DEFAULT_ADDRESS = 0x52;
 	static readonly DEFAULT_HZ = 400_000;
 	static readonly STATE_LENGTH = 3;
@@ -27,11 +27,6 @@ export default class JoyStick extends SMBusDevice<JoyStickIOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): JoyStickState & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): JoyStickState {

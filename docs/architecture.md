@@ -36,7 +36,9 @@ that the expected passive potentiometer is physically connected.
 ## Samples and configuration
 
 `sample()` performs a fresh synchronous read and returns a new object, including host capture `time` in milliseconds
-since the Unix epoch. Composite register reads are sequential rather than hardware-atomic. These devices expose current
+since the Unix epoch. SMBus products inherit this method from `SMBusDevice` and implement the typed `read()` that supplies the sample fields.
+Analog products keep a separate `sample()` because their `read()` returns a raw number.
+Composite register reads are sequential rather than hardware-atomic. These devices expose current
 values without a sample-ready flag; no cached old sample is returned. Future drivers with a ready flag must return
 `undefined` when no new sample is available.
 

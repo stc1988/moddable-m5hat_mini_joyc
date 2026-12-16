@@ -43,7 +43,10 @@ const DEFAULT_HZ = 400_000;
 const INPUT_COUNT = 8;
 const LED_COUNT = 9;
 
-export default class BytePanel<Bus extends BytePanelIOInstance = BytePanelIOInstance> extends SMBusDevice<Bus> {
+export default abstract class BytePanel<
+	Bus extends BytePanelIOInstance = BytePanelIOInstance,
+	State extends object = object,
+> extends SMBusDevice<Bus, State> {
 	readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },

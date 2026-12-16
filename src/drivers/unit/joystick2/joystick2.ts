@@ -18,7 +18,7 @@ export type JoyStick2State = JoystickState;
 export interface JoyStick2Options extends SMBusPortOptions<JoyStick2IO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit-JoyStick2
-export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance> {
+export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick2State> {
 	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
 	static readonly DEFAULT_ADDRESS = 0x63;
@@ -46,11 +46,6 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): JoyStick2State & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): JoyStick2State {

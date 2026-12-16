@@ -32,7 +32,7 @@ export interface Encoder8State {
 export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Encoder
-export default class Encoder8 extends SMBusDevice<Encoder8IOInstance> {
+export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8State> {
 	readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },
@@ -77,11 +77,6 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance> {
 			this.close();
 			throw error;
 		}
-	}
-
-	sample(): Encoder8State & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): Encoder8State {

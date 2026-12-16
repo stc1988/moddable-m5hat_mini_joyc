@@ -24,7 +24,7 @@ export type ByteSwitchLedMode = 0 | 1;
 export interface ByteSwitchOptions extends BytePanelOptions<ByteSwitchIO> {}
 
 // https://docs.m5stack.com/en/unit/Unit%20ByteSwitch
-export default class ByteSwitch extends BytePanel<ByteSwitchIOInstance> {
+export default class ByteSwitch extends BytePanel<ByteSwitchIOInstance, ByteSwitchState> {
 	static readonly DEFAULT_ADDRESS = 0x46;
 	static readonly DEFAULT_HZ = 400_000;
 	static readonly SWITCH_COUNT = 8;
@@ -37,11 +37,6 @@ export default class ByteSwitch extends BytePanel<ByteSwitchIOInstance> {
 
 	constructor(options: ByteSwitchOptions) {
 		super(options, ByteSwitch.DEFAULT_ADDRESS, "byteswitch");
-	}
-
-	sample(): ByteSwitchState & { time: number } {
-		assertOpen(this);
-		return { ...this.read(), time: Date.now() };
 	}
 
 	read(): ByteSwitchState {
