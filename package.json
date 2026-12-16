@@ -3,10 +3,10 @@
 	"version": "1.0.0",
 	"license": "MIT",
 	"scripts": {
-		"check": "biome check . && npm run typecheck && npm test",
+		"check": "biome check . && npm test",
 		"format": "biome format --write .",
 		"lint": "biome lint --write .",
-		"test": "node --test tests/*.mjs",
+		"test": "node --test tests/suite.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {

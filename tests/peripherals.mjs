@@ -1,44 +1,11 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import test from "node:test";
+import test, { beforeEach } from "node:test";
+import "./support/loader.mjs";
+import Pixels, { Analog, Bus, io, live, optionsFor, resetIO } from "./support/io.mjs";
+import { timers } from "./support/timer.mjs";
 
-const outputDirectory = mkdtempSync(join(tmpdir(), "hmi-peripheral-test-"));
-process.on("exit", () => rmSync(outputDirectory, { recursive: true, force: true }));
-execFileSync("./node_modules/.bin/tsc", ["--noEmit", "false", "--outDir", outputDirectory], { stdio: "inherit" });
-const mappings = JSON.parse(readFileSync("tsconfig.json", "utf8")).compilerOptions.paths;
-const urls = new Map();
-const timers = new Map();
-let nextTimer = 0;
-globalThis.__peripheralTestTimer = {
-	repeat(callback) {
-		timers.set(++nextTimer, callback);
-		return nextTimer;
-	},
-	clear(id) {
-		timers.delete(id);
-	},
-	delay() {},
-};
-globalThis.trace = () => {};
-// No device global or concrete IO modules are available to these driver imports.
-delete globalThis.device;
-function moduleURL(name) {
-	if (urls.has(name)) return urls.get(name);
-	if (name === "neopixel")
-		return `data:text/javascript,export default class { constructor(options) { return new globalThis.__defaultPixels(options); } }`;
-	const path = mappings[name]?.[0];
-	assert.ok(path, `unresolved module: ${name}`);
-	let source = readFileSync(join(outputDirectory, `${path}.js`), "utf8");
-	source = source.replace('import Timer from "timer";', "const Timer = globalThis.__peripheralTestTimer;");
-	source = source.replace(/from "([^"]+)"/g, (_, imported) => `from "${moduleURL(imported)}"`);
-	const url = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-	urls.set(name, url);
-	return url;
-}
-const { default: Peripheral, ownResource } = await import(moduleURL("hmi/peripheral"));
+beforeEach(resetIO);
+const { default: Peripheral, ownResource } = await import("hmi/peripheral");
 // Product contracts, independent of the constants used by the constructors.
 const busDefaults = {
 	"unit/joystick": [0x52, 400_000],
@@ -52,109 +19,7 @@ const busDefaults = {
 	"unit/byteswitch": [0x46, 400_000],
 };
 const names = [...Object.keys(busDefaults), "unit/angle", "unit/fader"];
-const drivers = await Promise.all(names.map(async (name) => [name, (await import(moduleURL(name))).default]));
-const live = new Set();
-let failAt = Infinity;
-let operations = 0;
-let openCount = 0;
-let analogCloseCount = 0;
-function operation() {
-	if (++operations === failAt) throw new Error("injected IO failure");
-}
-class Bus {
-	constructor(options) {
-		this.options = options;
-		this.memory = new Uint8Array(256);
-		this.memory[0x19] = 1;
-		this.memory.fill(0xa5, 0x50, 0x5c);
-		this.closed = false;
-		live.add(this);
-		openCount++;
-	}
-	close() {
-		assert.equal(this.closed, false, "resource must be closed only once");
-		this.closed = true;
-		live.delete(this);
-	}
-	read(length) {
-		operation();
-		return Uint8Array.of(10, 20, 1).buffer.slice(0, length);
-	}
-	readUint8(register) {
-		operation();
-		return this.memory[register];
-	}
-	readUint16(register, bigEndian) {
-		operation();
-		const a = this.memory[register];
-		const b = this.memory[register + 1];
-		return bigEndian ? (a << 8) | b : a | (b << 8);
-	}
-	readBuffer(register, length) {
-		operation();
-		return this.memory.slice(register, register + length).buffer;
-	}
-	writeUint8(register, value) {
-		operation();
-		this.memory[register] = value;
-	}
-	writeUint16(register, value, bigEndian) {
-		operation();
-		this.memory[register] = bigEndian ? value >> 8 : value;
-		this.memory[register + 1] = bigEndian ? value : value >> 8;
-	}
-	writeBuffer(register, buffer) {
-		operation();
-		this.memory.set(new Uint8Array(buffer.buffer ?? buffer), register);
-	}
-}
-class Analog {
-	resolution = 12;
-	constructor(options) {
-		this.options = options;
-		live.add(this);
-	}
-	read() {
-		operation();
-		return 1024;
-	}
-	close() {
-		assert.ok(live.delete(this));
-		analogCloseCount++;
-	}
-}
-class Pixels {
-	brightness = 0;
-	constructor(options) {
-		this.options = options;
-		live.add(this);
-	}
-	update() {
-		operation();
-	}
-	makeRGB(r, g, b) {
-		return (r << 16) | (g << 8) | b;
-	}
-	setPixel() {
-		operation();
-	}
-	fill() {
-		operation();
-	}
-	close() {
-		assert.ok(live.delete(this));
-	}
-}
-globalThis.__defaultPixels = Pixels;
-
-function optionsFor(name) {
-	if (name === "unit/angle" || name === "unit/fader") {
-		const options = { sensor: Object.freeze({ io: Analog, pin: 8, resolution: 12, custom: "analog option" }) };
-		if (name === "unit/fader") options.leds = Object.freeze({ io: Pixels, pin: 9, custom: "LED option" });
-		return options;
-	}
-	return { sensor: Object.freeze({ io: Bus, data: 1, clock: 2, port: 3, stop: true, timeout: 123 }) };
-}
+const drivers = await Promise.all(names.map(async (name) => [name, (await import(name)).default]));
 function assertClosedSurface(input) {
 	for (
 		let prototype = Object.getPrototypeOf(input);
@@ -172,7 +37,7 @@ function assertClosedSurface(input) {
 }
 for (const [name, Driver] of drivers) {
 	test(`${name}: common pattern, injected IO, fresh samples and close`, () => {
-		operations = 0;
+		io.operations = 0;
 		const target = { name };
 		let notifications = 0;
 		const options = Object.freeze({
@@ -229,19 +94,19 @@ for (const [name, Driver] of drivers) {
 		assert.equal(live.size, 0);
 	});
 	test(`${name}: every initialization IO failure releases resources`, () => {
-		operations = 0;
+		io.operations = 0;
 		const input = new Driver(optionsFor(name));
-		const initializationOperations = operations;
+		const initializationOperations = io.operations;
 		input.close();
 		assert.ok(initializationOperations > 0, "construction must communicate with the hardware");
 		for (let index = 1; index <= initializationOperations; index++) {
-			operations = 0;
-			failAt = index;
+			io.operations = 0;
+			io.failAt = index;
 			assert.throws(() => new Driver(optionsFor(name)), /injected IO failure/);
 			assert.equal(live.size, 0, `failure at operation ${index}`);
 			assert.equal(timers.size, 0);
 		}
-		failAt = Infinity;
+		io.failAt = Infinity;
 	});
 }
 test("configuration reports preserve omitted settings and reject invalid values", () => {
@@ -274,7 +139,7 @@ test("configuration reports preserve omitted settings and reject invalid values"
 });
 test("IO options are forwarded and address changes never replace the IO connection", () => {
 	const MiniJoyC = drivers.find(([name]) => name === "hat/mini-joyc")[1];
-	const startCount = openCount;
+	const startCount = io.openCount;
 	const mini = new MiniJoyC(optionsFor("hat/mini-joyc"));
 	const bus = [...live][0];
 	assert.equal(bus.options.port, 3);
@@ -284,7 +149,7 @@ test("IO options are forwarded and address changes never replace the IO connecti
 	assert.equal(bus.options.hz, 200_000);
 	mini.setI2CAddress(0x55);
 	assert.equal(bus.memory[0xff], 0x55);
-	assert.equal(openCount, startCount + 1);
+	assert.equal(io.openCount, startCount + 1);
 	mini.close();
 	const reopened = new MiniJoyC({ sensor: { ...optionsFor("hat/mini-joyc").sensor, address: 0x55 } });
 	assert.equal([...live][0].options.address, 0x55);
@@ -292,7 +157,7 @@ test("IO options are forwarded and address changes never replace the IO connecti
 });
 test("Fader releases its analog input when LED construction fails", () => {
 	const Fader = drivers.find(([name]) => name === "unit/fader")[1];
-	const before = analogCloseCount;
+	const before = io.analogCloseCount;
 	assert.throws(
 		() =>
 			new Fader({
@@ -308,7 +173,7 @@ test("Fader releases its analog input when LED construction fails", () => {
 			}),
 		/LED open failed/,
 	);
-	assert.equal(analogCloseCount, before + 1);
+	assert.equal(io.analogCloseCount, before + 1);
 	assert.equal(live.size, 0);
 });
 test("close releases all resources once, even when one close throws", () => {
@@ -402,11 +267,11 @@ test("product samples preserve native encoding, button polarity and analog direc
 });
 test("invalid bus settings are rejected before any IO is opened", () => {
 	const Driver = drivers.find(([name]) => name === "unit/encoder")[1];
-	const before = openCount;
+	const before = io.openCount;
 	for (const settings of [{ address: 0 }, { address: 128 }, { hz: 0 }, { hz: 2.5 }]) {
 		assert.throws(() => new Driver({ sensor: { ...optionsFor("unit/encoder").sensor, ...settings } }), RangeError);
 	}
-	assert.equal(openCount, before);
+	assert.equal(io.openCount, before);
 	assert.equal(live.size, 0);
 });
 

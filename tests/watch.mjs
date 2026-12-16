@@ -1,36 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
+import "./support/loader.mjs";
+import { tick, timers, traces } from "./support/timer.mjs";
 
-const timers = new Map();
-let nextId = 0;
-const traces = [];
-globalThis.trace = (value) => traces.push(value);
-globalThis.__watchTimer = {
-	repeat(callback, interval) {
-		const id = nextId++;
-		timers.set(id, { callback, interval });
-		return id;
-	},
-	clear(id) {
-		timers.delete(id);
-	},
-};
-const output = mkdtempSync(join(tmpdir(), "hmi-watch-test-"));
-process.on("exit", () => rmSync(output, { recursive: true, force: true }));
-execFileSync("./node_modules/.bin/tsc", ["--noEmit", "false", "--outDir", output], { stdio: "inherit" });
-const code = readFileSync(join(output, "src/hmi/watch/watchInput.js"), "utf8").replace(
-	'import Timer from "timer";',
-	"const Timer = globalThis.__watchTimer;",
-);
-const { default: watchInput } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-function tick() {
-	for (const timer of [...timers.values()]) timer.callback();
-}
-
+const { default: watchInput } = await import("hmi/watch");
 test("asynchronous first notification, numeric deadband and discrete transitions", () => {
 	let state = { x: 0, y: 0, pressed: false, time: 1 };
 	const source = { sample: () => state };
