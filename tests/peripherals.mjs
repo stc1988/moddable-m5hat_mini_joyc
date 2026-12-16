@@ -325,3 +325,54 @@ test("Byte panels initialize each brightness register exactly once", () => {
 		);
 	}
 });
+
+test("Encoder group colors preserve individual brightness and survive a rejected bulk write", (t) => {
+	const input = new Encoder(optionsFor("unit/encoder"));
+	t.after(() => input.close());
+	const bus = [...live][0];
+	const red = { r: 255, g: 0, b: 0 };
+	input.leds.color = red;
+	assert.deepEqual([...bus.memory.slice(48, 52)], [0, 255, 0, 0]);
+	io.failAt = io.operations + 1;
+	assert.throws(() => {
+		input.leds.color = { r: 0, g: 1, b: 0 };
+	}, /injected/);
+	assert.deepEqual(input.leds.color, red);
+	input.leds.get(0).brightness = 128;
+	assert.deepEqual([...bus.memory.slice(48, 52)], [1, 128, 0, 0]);
+	const before = io.operations;
+	input.leds.color = red;
+	assert.equal(io.operations - before, 2);
+	assert.throws(() => input.leds.get(2), RangeError);
+});
+test("Fader coordinate writes preserve logical color and defer the hardware flush", (t) => {
+	const input = new Fader(optionsFor("unit/fader"));
+	t.after(() => input.close());
+	const pixels = [...live].find((resource) => resource instanceof Pixels);
+	const updates = t.mock.method(pixels, "update");
+	const writes = t.mock.method(pixels, "setPixel");
+	const red = { r: 255, g: 0, b: 0 };
+	input.setLevel(0, red, false);
+	assert.equal(updates.mock.callCount(), 0);
+	assert.deepEqual(input.leds[13].color, red);
+	input.show();
+	input.leds[0].brightness = 128;
+	assert.deepEqual(writes.mock.calls.at(-1).arguments, [0, 0x800000]);
+	input.fill(red);
+	assert.deepEqual(input.leds.color, red);
+	assert.equal(updates.mock.callCount(), 3);
+});
+test("Byte panel compact writes update the logical color without resending brightness", (t) => {
+	const Panel = drivers.get("unit/bytebutton");
+	const panel = new Panel(optionsFor("unit/bytebutton"));
+	t.after(() => panel.close());
+	const bus = [...live][0];
+	const color = { r: 255, g: 128, b: 32 };
+	panel.setLedCompact(0, color);
+	assert.equal(bus.memory[0x50], 0xe1);
+	assert.deepEqual(panel.leds[0].color, color);
+	const before = io.operations;
+	panel.leds[0].color = color;
+	assert.equal(io.operations - before, 1);
+	assert.deepEqual(panel.readLed(0), color);
+});

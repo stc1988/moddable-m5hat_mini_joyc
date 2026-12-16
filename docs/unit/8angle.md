@@ -50,10 +50,9 @@ There are currently no sensor configuration properties. `configure({})` is valid
 LED indices `0` through `7` correspond to the potentiometers. LED `Angle8.SWITCH_LED` (`8`) corresponds to the toggle
 switch.
 
-- `setLed(led, { r, g, b }, brightness)` writes the LED color and brightness.
-- `getLed(led)` returns `{ r, g, b, brightness }`.
-- RGB components accept `0` through `255`; brightness accepts the protocol-defined range `0` through `100` and defaults
-  to `100`.
+- `leds.get(led).color = { r, g, b }` writes the LED color and brightness.
+- `readLed(led)` returns `{ r, g, b, brightness }`.
+- RGB components accept `0` through `255`; `leds.get(led).brightness` accepts 0–255. Hardware readback reports 0–100.
 
 ## Device settings
 

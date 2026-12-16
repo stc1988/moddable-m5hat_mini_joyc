@@ -59,8 +59,8 @@ official firmware if these operations are not available.
 
 The public LED indices are `0` and `1`; the driver translates them to the protocol's LED selectors `1` and `2`.
 
-- `setLed(led, { r, g, b })` sets one LED.
-- `setAllLeds({ r, g, b })` sets both LEDs in one command.
+- `leds.get(led).color = { r, g, b }` sets one LED.
+- `leds.color = { r, g, b }` sets both LEDs in one command when brightness is uniform.
 
 RGB components accept integers from `0` through `255`.
 

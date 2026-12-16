@@ -49,8 +49,8 @@ There are currently no sensor configuration properties. `configure({})` is valid
 
 - `setEncoder(value)` writes a signed 16-bit accumulated encoder value.
 - `resetEncoder()` resets the accumulated encoder value.
-- `setLed({ r, g, b })` sets the built-in LED. Each component must be an integer from `0` through `255`.
-- `getLed()` returns the current `{ r, g, b }` LED value.
+- `led.color = { r, g, b }` sets the built-in LED. Each component must be an integer from `0` through `255`.
+- `readLed()` returns the current `{ r, g, b }` LED value.
 
 ## Device information and address
 

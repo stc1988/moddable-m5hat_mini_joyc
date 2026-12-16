@@ -1,4 +1,4 @@
-import { createLeds } from "hmi/led";
+import Led, { createLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -47,9 +47,13 @@ export default abstract class BytePanel<
 	State extends object = object,
 > extends SMBusDevice<Bus, State> {
 	public static readonly LED_COUNT = LED_COUNT;
+	#brightness: number[] = [];
 	public readonly leds = createLeds(BytePanel.LED_COUNT, (index, color, brightness) => {
-		this.setLed(index, color);
-		this.setLedBrightness(index, brightness);
+		this.#writeColor(REGISTER.LED_RGB888 + index * 4, color);
+		if (this.#brightness[index] !== brightness) {
+			busFor(this).writeUint8(REGISTER.LED_BRIGHTNESS + index, brightness);
+			this.#brightness[index] = brightness;
+		}
 	});
 
 	public static readonly DEFAULT_HZ = 400_000;
@@ -82,40 +86,24 @@ export default abstract class BytePanel<
 		return { ...super.configuration, ledMode: busFor(this).readUint8(REGISTER.LED_MODE) === 1 ? 1 : 0 };
 	}
 
-	public setLedBrightness(led: number, brightness: number): void {
-		assertOpen(this);
-		busFor(this).writeUint8(
-			REGISTER.LED_BRIGHTNESS + BytePanel.#ledIndex(led),
-			BytePanel.#byte(brightness, "brightness"),
-		);
-	}
-
-	public getLedBrightness(led: number): number {
+	public readLedBrightness(led: number): number {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.LED_BRIGHTNESS + BytePanel.#ledIndex(led)) & 0xff;
 	}
 
-	public setLed(led: number, color: RGBColor): void {
-		assertOpen(this);
-		this.#writeColor(REGISTER.LED_RGB888 + BytePanel.#ledIndex(led) * 4, color);
-	}
-
-	public getLed(led: number): RGBColor {
+	public readLed(led: number): RGBColor {
 		assertOpen(this);
 		return this.#readColor(REGISTER.LED_RGB888 + BytePanel.#ledIndex(led) * 4);
 	}
 
 	public setLedCompact(led: number, color: RGBColor): void {
 		assertOpen(this);
-		const red = BytePanel.#byte(color.r, "r");
-		const green = BytePanel.#byte(color.g, "g");
-		const blue = BytePanel.#byte(color.b, "b");
-		busFor(this).writeUint8(
-			REGISTER.LED_RGB233 + BytePanel.#ledIndex(led),
-			(red & 0xc0) | ((green & 0xe0) >> 2) | ((blue & 0xe0) >> 5),
+		const index = BytePanel.#ledIndex(led);
+		const member = this.leds.get(index);
+		Led.writeColor([member], color, ({ r, g, b }) =>
+			busFor(this).writeUint8(REGISTER.LED_RGB233 + index, (r & 0xc0) | ((g & 0xe0) >> 2) | ((b & 0xe0) >> 5)),
 		);
 	}
-
 	public saveSettings(): void {
 		assertOpen(this);
 		busFor(this).writeUint8(REGISTER.SAVE_TO_FLASH, 1);

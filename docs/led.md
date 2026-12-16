@@ -26,8 +26,7 @@ retain each member's color. Group animations start in phase and keep the same
 manual-write/stop behavior as individual animations. `leds.close()` closes all
 members without closing the product's input or shared hardware.
 
-Fader flushes once per group assignment. I2C products currently write each LED
-individually; group assignment is not an atomic hardware transaction. Invalid colors,
+Fader flushes once per group assignment. Encoder and 8Encoder use a single color write when brightness is uniform. Other group writes can require multiple hardware transactions. Invalid colors,
 brightness, and closed members are checked before writes start. A hardware error can
 leave an earlier portion updated; retry the assignment after resolving the error.
 
@@ -67,14 +66,17 @@ ByteButton/ByteSwitch constructors restore manual LED mode. Use `configure({ led
 (or the `setLedMode` product extension) when returning from automatic mode to manual colors and animations. State-dependent colors remain available through `setButtonLed` and
 `setSwitchLed` in automatic mode.
 
-Existing `setLed`, `getLed`, brightness register access, compact colors, bulk writes,
-and Fader coordinate/buffer methods remain direct hardware operations. They do not
-update the logical LED object's cached color or brightness. Prefer one API for a
-particular LED; a later logical assignment overwrites direct hardware changes.
-Hardware getters continue to report device values, including brightness scaling.
+### Migration
 
-Fader's `setLevel`, `fillColumn`, `fill`, `setPixel`, and `show` remain useful for
-batched position displays. Individual `leds[index].color` assignments update immediately.
+Use `led.color`, `leds[index].color` and `leds.color` in place of `setLed` and `setAllLeds`.
+For checked indexing in TypeScript, `leds.get(index)` throws on invalid indices. Use
+`leds.get(index).brightness` instead of `setLedBrightness`. Use `readLed` and `readLedBrightness`
+where available for hardware readback (formerly `getLed` and `getLedBrightness`).
+8Angle converts logical brightness 0–255 to the device range 0–100.
+Byte panels retain the requested RGB color after a compact write even though hardware quantizes it.
+
+Fader's coordinate-based `setLed`, `setLevel`, `fillColumn`, `fill` and `setPixel` update logical colors
+and respect per-pixel brightness. With `update = false`, call `show()` to display buffered changes.
 
 ## Validation
 

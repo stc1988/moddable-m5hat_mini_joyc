@@ -43,7 +43,7 @@ const REGISTER = {
 
 // https://docs.m5stack.com/ja/unit/UNIT-Scroll
 export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
-	public readonly led = createScaledLed((color) => this.setLed(color));
+	public readonly led = createScaledLed((color) => this.#writeLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x40;
 	public static readonly DEFAULT_HZ = 400_000;
@@ -95,7 +95,7 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 		busFor(this).writeUint8(REGISTER.RESET, 1);
 	}
 
-	public setLed(color: RGBColor): void {
+	#writeLed(color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			REGISTER.RGB_LED,
@@ -108,7 +108,7 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 		);
 	}
 
-	public getLed(): RGBColor {
+	public readLed(): RGBColor {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(REGISTER.RGB_LED, 4));
 		return { r: data.getUint8(1), g: data.getUint8(2), b: data.getUint8(3) };

@@ -7,9 +7,9 @@ export async function main(): Promise<void> {
 		deadband: 4,
 		onChanged(sample) {
 			for (let index = 0; index < sample.angles.length; index++) {
-				input.setLed(index, { r: 0, g: Math.round(((sample.angles[index] ?? 0) / 4095) * 64), b: 0 });
+				input.leds.get(index).color = { r: 0, g: Math.round(((sample.angles[index] ?? 0) / 4095) * 64), b: 0 };
 			}
-			input.setLed(8, { r: sample.switchOn ? 0 : 64, g: sample.switchOn ? 64 : 0, b: 0 });
+			input.leds.get(8).color = { r: sample.switchOn ? 0 : 64, g: sample.switchOn ? 64 : 0, b: 0 };
 			trace(`[Angle8] ${JSON.stringify(sample)}\n`);
 		},
 	});

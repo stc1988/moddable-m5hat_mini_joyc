@@ -58,9 +58,9 @@ Encoder and button indices range from `0` through `7`.
 LED indices `0` through `7` correspond to the rotary encoders. LED `Encoder8.SWITCH_LED` (`8`) corresponds to the toggle
 switch.
 
-- `setLed(led, { r, g, b })` sets one LED.
-- `getLed(led)` returns `{ r, g, b }`.
-- `setAllLeds({ r, g, b })` sets all nine LEDs in one transaction.
+- `leds.get(led).color = { r, g, b }` sets one LED.
+- `readLed(led)` returns `{ r, g, b }`.
+- `leds.color = { r, g, b }` sets all nine LEDs in one transaction when brightness is uniform.
 
 RGB components accept `0` through `255`.
 

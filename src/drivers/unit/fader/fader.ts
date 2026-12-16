@@ -18,7 +18,6 @@ export interface FaderLedIO {
 	update(): void;
 	makeRGB(r: number, g: number, b: number): number;
 	setPixel(index: number, color: number): void;
-	fill(color: number): void;
 }
 
 export type FaderLedIOConstructor = new (options: { pin: number; length: number; order: string }) => FaderLedIO;
@@ -28,8 +27,12 @@ export default class Fader extends Peripheral {
 	public static readonly LED_COUNT = 14;
 	public readonly leds = createScaledLeds(
 		Fader.LED_COUNT,
-		(index, color) => this.setPixel(index, color, false),
-		() => this.show(),
+		(index, color) => this.#leds.setPixel(index, this.#leds.makeRGB(color.r, color.g, color.b)),
+		{
+			flush: () => {
+				if (!this.#defer) this.show();
+			},
+		},
 	);
 
 	public static readonly COLUMN_COUNT = 2;
@@ -37,6 +40,7 @@ export default class Fader extends Peripheral {
 
 	#sensor: AnalogInput;
 	#leds: FaderLedIO;
+	#defer = false;
 	public constructor(options: FaderOptions) {
 		super(options);
 		try {
@@ -121,30 +125,17 @@ export default class Fader extends Peripheral {
 
 	public setPixel(index: number, color: RGBColor, update = true): void {
 		assertOpen(this);
-		if (!Number.isInteger(index) || index < 0 || index >= Fader.LED_COUNT)
-			throw new RangeError(`index must be an integer from 0 to ${Fader.LED_COUNT - 1}`);
-
-		this.#leds.setPixel(
-			index,
-			this.#leds.makeRGB(
-				Fader.#colorComponent(color.r, "r"),
-				Fader.#colorComponent(color.g, "g"),
-				Fader.#colorComponent(color.b, "b"),
-			),
-		);
-		if (update) this.show();
+		const led = this.leds.get(index);
+		this.#defer = !update;
+		try {
+			led.color = color;
+		} finally {
+			this.#defer = false;
+		}
 	}
-
 	public fill(color: RGBColor): void {
 		assertOpen(this);
-		this.#leds.fill(
-			this.#leds.makeRGB(
-				Fader.#colorComponent(color.r, "r"),
-				Fader.#colorComponent(color.g, "g"),
-				Fader.#colorComponent(color.b, "b"),
-			),
-		);
-		this.show();
+		this.leds.color = color;
 	}
 
 	public show(): void {

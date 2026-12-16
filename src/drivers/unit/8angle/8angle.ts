@@ -39,7 +39,7 @@ export interface Angle8Options extends SMBusDeviceOptions<Angle8IO> {}
 export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 	public static readonly LED_COUNT = 9;
 	public readonly leds = createLeds(Angle8.LED_COUNT, (index, color, brightness) =>
-		this.setLed(index, color, Math.round((brightness * 100) / 255)),
+		this.#writeLed(index, color, Math.round((brightness * 100) / 255)),
 	);
 
 	public static readonly DEFAULT_ADDRESS = 0x43;
@@ -103,7 +103,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		return busFor(this).readUint8(Angle8.REGISTER.SWITCH) !== 0;
 	}
 
-	public setLed(led: number, color: RGBColor, brightness = 100): void {
+	#writeLed(led: number, color: RGBColor, brightness = 100): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			Angle8.REGISTER.RGB_LED + Angle8.#ledIndex(led) * 4,
@@ -116,7 +116,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		);
 	}
 
-	public getLed(led: number): Angle8Color {
+	public readLed(led: number): Angle8Color {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(Angle8.REGISTER.RGB_LED + Angle8.#ledIndex(led) * 4, 4));
 		return {

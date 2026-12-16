@@ -52,7 +52,7 @@ from construction, reads, and configuration propagate synchronously.
 - `readPosition8Bit()`: returns `MiniJoyCPosition`.
 - `readPosition10Bit()`: returns `MiniJoyCPosition`.
 - `isButtonPressed()`: returns `boolean`.
-- `setLed(color: RGBColor)`: returns `void`.
+- `led.color` accepts an RGB color.
 - `readCalibration(index: MiniJoyCCalibrationIndex)`: returns `number`.
 - `readCalibrationValues()`: returns `MiniJoyCCalibration`.
 - `writeCalibration(index: MiniJoyCCalibrationIndex, value: number)`: returns `void`.
@@ -63,10 +63,10 @@ from construction, reads, and configuration propagate synchronously.
 
 ## RGB LED
 
-`setLed({ r, g, b })` sets the RGB LED. Each component must be an integer from `0` through `255`.
+`led.color = { r, g, b }` sets the RGB LED. Each component must be an integer from `0` through `255`.
 
 ```ts
-joystick.setLed({ r: 255, g: 0, b: 0 });
+joystick.led.color = { r: 255, g: 0, b: 0 };
 ```
 
 ## Calibration

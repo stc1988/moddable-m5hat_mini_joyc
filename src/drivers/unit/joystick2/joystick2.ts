@@ -19,7 +19,7 @@ export interface JoyStick2Options extends SMBusDeviceOptions<JoyStick2IO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit-JoyStick2
 export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick2State> {
-	public readonly led = createScaledLed((color) => this.setLed(color));
+	public readonly led = createScaledLed((color) => this.#writeLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x63;
 	public static readonly DEFAULT_HZ = 400_000;
@@ -77,7 +77,7 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 		return busFor(this).readUint8(JoyStick2.REGISTER.BUTTON_REG) === 0;
 	}
 
-	public setLed(color: RGBColor): void {
+	#writeLed(color: RGBColor): void {
 		assertOpen(this);
 		const bus = busFor(this);
 		bus.writeUint8(JoyStick2.REGISTER.RGB_LED_REG, integerInRange(color.b, "b", 0, 0xff));

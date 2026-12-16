@@ -27,7 +27,9 @@ export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO> {}
 // https://docs.m5stack.com/en/unit/encoder
 export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState> {
 	public static readonly LED_COUNT = 2;
-	public readonly leds = createScaledLeds(Encoder.LED_COUNT, (index, color) => this.setLed(index, color));
+	public readonly leds = createScaledLeds(Encoder.LED_COUNT, (index, color) => this.#writeLed(index + 1, color), {
+		writeAll: (color) => this.#writeLed(0, color),
+	});
 
 	public static readonly DEFAULT_ADDRESS = 0x40;
 	public static readonly DEFAULT_HZ = 200_000;
@@ -104,16 +106,6 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 	public setMode(mode: EncoderMode): void {
 		assertOpen(this);
 		this.configure({ mode });
-	}
-
-	public setLed(led: number, color: RGBColor): void {
-		assertOpen(this);
-		this.#writeLed(integerInRange(led, "led", 0, Encoder.LED_COUNT - 1) + 1, color);
-	}
-
-	public setAllLeds(color: RGBColor): void {
-		assertOpen(this);
-		this.#writeLed(0, color);
 	}
 
 	#writeLed(index: number, color: RGBColor): void {

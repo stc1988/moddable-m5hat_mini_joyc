@@ -50,7 +50,7 @@ There are currently no sensor configuration properties. `configure({})` is valid
 - `read()`: returns `JoyStick2State`.
 - `readXY()`: returns `JoyStick2Position`.
 - `isButtonPressed()`: returns `boolean`.
-- `setLed(color: RGBColor)`: returns `void`.
+- `led.color` accepts an RGB color.
 
 ## Common LED objects
 
@@ -58,4 +58,4 @@ See [Common LED interface](../led.md) for `led`: `color`, `on`, `brightness`, `r
 
 Axes are signed 8-bit mapped values from the offset registers. The button is active-low.
 
-`setLed` accepts RGB bytes and writes the device's BGR register order (blue at 0x30, green at 0x31, red at 0x32).
+`led.color` accepts RGB bytes and writes the device's BGR register order (blue at 0x30, green at 0x31, red at 0x32).

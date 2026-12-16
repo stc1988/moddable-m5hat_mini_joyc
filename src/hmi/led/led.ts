@@ -14,6 +14,14 @@ let flushes: Set<() => void> | undefined;
 let activeLeds: Set<Led> | undefined;
 let animationTimer: ReturnType<typeof Timer.repeat> | undefined;
 
+function validatedColor(value: RGBColor): RGBColor {
+	return {
+		r: integerInRange(value.r, "r", 0, 255),
+		g: integerInRange(value.g, "g", 0, 255),
+		b: integerInRange(value.b, "b", 0, 255),
+	};
+}
+
 export interface LedOptions {
 	write(color: RGBColor, brightness: number): void;
 	flush?: () => void;
@@ -38,11 +46,7 @@ export default class Led {
 	}
 	set color(value: RGBColor) {
 		this.#assertOpen();
-		const color = {
-			r: integerInRange(value.r, "r", 0, 255),
-			g: integerInRange(value.g, "g", 0, 255),
-			b: integerInRange(value.b, "b", 0, 255),
-		};
+		const color = validatedColor(value);
 		this.#write(color, this.#brightness);
 		this.#commit();
 		this.#color = color;
@@ -103,6 +107,13 @@ export default class Led {
 		this.#stop();
 		this.#closed = true;
 	}
+	// Hardware shortcuts must commit logical state only after a successful write.
+	static writeColor(leds: readonly Led[], value: RGBColor, write: (color: RGBColor) => void): void {
+		for (const led of leds) led.#assertOpen();
+		const color = validatedColor(value);
+		write(color);
+		for (const led of leds) led.#color = color;
+	}
 	/** Apply a collection operation with one flush per output, after checking lifecycle. */
 	static batch(leds: readonly Led[], apply: (led: Led) => void): void {
 		for (const led of leds) led.#assertOpen();
@@ -160,7 +171,9 @@ export class LedCollection implements Iterable<Led> {
 	readonly length: number;
 	#leds: readonly Led[];
 
-	constructor(leds: readonly Led[]) {
+	#writeAll: ((color: RGBColor) => void) | undefined;
+	constructor(leds: readonly Led[], writeAll?: (color: RGBColor) => void) {
+		this.#writeAll = writeAll;
 		if (!leds.length) throw new RangeError("LED collection must not be empty");
 		this.#leds = Object.freeze([...leds]);
 		this.length = leds.length;
@@ -169,6 +182,11 @@ export class LedCollection implements Iterable<Led> {
 		Object.freeze(this);
 	}
 
+	get(index: number): Led {
+		const led = this.#leds[integerInRange(index, "led", 0, this.length - 1)];
+		if (!led) throw new RangeError("missing LED");
+		return led;
+	}
 	[Symbol.iterator](): ArrayIterator<Led> {
 		return this.#leds[Symbol.iterator]();
 	}
@@ -183,12 +201,16 @@ export class LedCollection implements Iterable<Led> {
 			: undefined;
 	}
 	set color(value: RGBColor) {
+		const writeAll = this.#writeAll;
+		if (writeAll) {
+			const brightness = this.brightness;
+			if (brightness !== undefined) {
+				Led.writeColor(this.#leds, value, (color) => writeAll(scaleColor(color, brightness)));
+				return;
+			}
+		}
 		// Snapshot and validate before any output, including objects with getters.
-		const color = {
-			r: integerInRange(value.r, "r", 0, 255),
-			g: integerInRange(value.g, "g", 0, 255),
-			b: integerInRange(value.b, "b", 0, 255),
-		};
+		const color = validatedColor(value);
 		Led.batch(this.#leds, (led) => {
 			led.color = color;
 		});
@@ -236,7 +258,7 @@ export function createScaledLed(write: (color: RGBColor) => void): Led {
 export function createLeds(
 	length: number,
 	write: (index: number, color: RGBColor, brightness: number) => void,
-	flush?: () => void,
+	options: { flush?: () => void; writeAll?: (color: RGBColor) => void } = {},
 ): LedCollection {
 	return new LedCollection(
 		Array.from(
@@ -244,16 +266,17 @@ export function createLeds(
 			(_, index) =>
 				new Led({
 					write: (color, brightness) => write(index, color, brightness),
-					...(flush ? { flush } : {}),
+					...(options.flush ? { flush: options.flush } : {}),
 				}),
 		),
+		options.writeAll,
 	);
 }
 
 export function createScaledLeds(
 	length: number,
 	write: (index: number, color: RGBColor) => void,
-	flush?: () => void,
+	options: { flush?: () => void; writeAll?: (color: RGBColor) => void } = {},
 ): LedCollection {
-	return createLeds(length, (index, color, brightness) => write(index, scaleColor(color, brightness)), flush);
+	return createLeds(length, (index, color, brightness) => write(index, scaleColor(color, brightness)), options);
 }

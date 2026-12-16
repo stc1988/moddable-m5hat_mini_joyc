@@ -55,7 +55,7 @@ function calibrationValue(value: number): number {
 
 // https://docs.m5stack.com/en/hat/MiniJoyC
 export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCState> {
-	public readonly led = createScaledLed((color) => this.setLed(color));
+	public readonly led = createScaledLed((color) => this.#writeLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x54;
 	public static readonly DEFAULT_HZ = 200_000;
@@ -159,7 +159,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		return this.#readByte(MiniJoyC.REGISTER.BUTTON) !== 0;
 	}
 
-	public setLed(color: RGBColor): void {
+	#writeLed(color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			MiniJoyC.REGISTER.RGB_LED,

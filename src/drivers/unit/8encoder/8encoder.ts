@@ -34,7 +34,9 @@ export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO> {}
 // https://docs.m5stack.com/en/unit/8Encoder
 export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8State> {
 	public static readonly LED_COUNT = 9;
-	public readonly leds = createScaledLeds(Encoder8.LED_COUNT, (index, color) => this.setLed(index, color));
+	public readonly leds = createScaledLeds(Encoder8.LED_COUNT, (index, color) => this.#writeLed(index, color), {
+		writeAll: (color) => this.#writeAll(color),
+	});
 
 	public static readonly DEFAULT_ADDRESS = 0x41;
 	public static readonly DEFAULT_HZ = 100_000;
@@ -145,7 +147,7 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		return busFor(this).readUint8(Encoder8.REGISTER.SWITCH) !== 0;
 	}
 
-	public setLed(led: number, color: RGBColor): void {
+	#writeLed(led: number, color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			Encoder8.REGISTER.RGB_LED + Encoder8.#ledIndex(led) * 3,
@@ -153,13 +155,13 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		);
 	}
 
-	public getLed(led: number): RGBColor {
+	public readLed(led: number): RGBColor {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(Encoder8.REGISTER.RGB_LED + Encoder8.#ledIndex(led) * 3, 3));
 		return { r: data.getUint8(0), g: data.getUint8(1), b: data.getUint8(2) };
 	}
 
-	public setAllLeds(color: RGBColor): void {
+	#writeAll(color: RGBColor): void {
 		assertOpen(this);
 		const red = Encoder8.#byte(color.r, "r");
 		const green = Encoder8.#byte(color.g, "g");
