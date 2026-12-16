@@ -47,7 +47,7 @@ export default abstract class BytePanel<
 	Bus extends BytePanelIOInstance = BytePanelIOInstance,
 	State extends object = object,
 > extends SMBusDevice<Bus, State> {
-	readonly leds = new LedCollection(
+	public readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },
 			(_, index) =>
@@ -60,8 +60,8 @@ export default abstract class BytePanel<
 		),
 	);
 
-	static readonly INPUT_COUNT = INPUT_COUNT;
-	static readonly LED_COUNT = LED_COUNT;
+	public static readonly INPUT_COUNT = INPUT_COUNT;
+	public static readonly LED_COUNT = LED_COUNT;
 
 	protected constructor(options: BytePanelOptions<BytePanelIO<Bus>>, defaultAddress: number, name: string) {
 		super(options, { address: defaultAddress, hz: DEFAULT_HZ, name });
@@ -81,17 +81,17 @@ export default abstract class BytePanel<
 		}
 	}
 
-	configure(options: { ledMode?: 0 | 1 }): void {
+	public configure(options: { ledMode?: 0 | 1 }): void {
 		super.configure(options);
 		if ("ledMode" in options)
 			busFor(this).writeUint8(REGISTER.LED_MODE, integerInRange(options.ledMode as number, "ledMode", 0, 1));
 	}
-	get configuration(): { interrupt: boolean; ledMode: 0 | 1 } {
+	public get configuration(): { interrupt: boolean; ledMode: 0 | 1 } {
 		assertOpen(this);
 		return { ...super.configuration, ledMode: busFor(this).readUint8(REGISTER.LED_MODE) === 1 ? 1 : 0 };
 	}
 
-	setLedBrightness(led: number, brightness: number): void {
+	public setLedBrightness(led: number, brightness: number): void {
 		assertOpen(this);
 		busFor(this).writeUint8(
 			REGISTER.LED_BRIGHTNESS + BytePanel.#ledIndex(led),
@@ -99,22 +99,22 @@ export default abstract class BytePanel<
 		);
 	}
 
-	getLedBrightness(led: number): number {
+	public getLedBrightness(led: number): number {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.LED_BRIGHTNESS + BytePanel.#ledIndex(led)) & 0xff;
 	}
 
-	setLed(led: number, color: RGBColor): void {
+	public setLed(led: number, color: RGBColor): void {
 		assertOpen(this);
 		this.#writeColor(REGISTER.LED_RGB888 + BytePanel.#ledIndex(led) * 4, color);
 	}
 
-	getLed(led: number): RGBColor {
+	public getLed(led: number): RGBColor {
 		assertOpen(this);
 		return this.#readColor(REGISTER.LED_RGB888 + BytePanel.#ledIndex(led) * 4);
 	}
 
-	setLedCompact(led: number, color: RGBColor): void {
+	public setLedCompact(led: number, color: RGBColor): void {
 		assertOpen(this);
 		const red = BytePanel.#byte(color.r, "r");
 		const green = BytePanel.#byte(color.g, "g");
@@ -125,22 +125,22 @@ export default abstract class BytePanel<
 		);
 	}
 
-	saveSettings(): void {
+	public saveSettings(): void {
 		assertOpen(this);
 		busFor(this).writeUint8(REGISTER.SAVE_TO_FLASH, 1);
 	}
 
-	getFirmwareVersion(): number {
+	public getFirmwareVersion(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.FIRMWARE_VERSION) & 0xff;
 	}
 
-	getI2CAddress(): number {
+	public getI2CAddress(): number {
 		assertOpen(this);
 		return readAddress(this, REGISTER.I2C_ADDRESS);
 	}
 
-	setI2CAddress(address: number): void {
+	public setI2CAddress(address: number): void {
 		assertOpen(this);
 		changeAddress(this, REGISTER.I2C_ADDRESS, address);
 	}

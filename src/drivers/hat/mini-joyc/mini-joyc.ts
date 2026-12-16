@@ -55,12 +55,12 @@ function calibrationValue(value: number): number {
 
 // https://docs.m5stack.com/en/hat/MiniJoyC
 export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCState> {
-	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
-	static readonly DEFAULT_ADDRESS = 0x54;
-	static readonly DEFAULT_HZ = 200_000;
+	public static readonly DEFAULT_ADDRESS = 0x54;
+	public static readonly DEFAULT_HZ = 200_000;
 
-	static readonly REGISTER = {
+	public static readonly REGISTER = {
 		ADC_VALUE: 0x00,
 		POSITION_10_BIT: 0x10,
 		POSITION_8_BIT: 0x20,
@@ -71,7 +71,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		I2C_ADDRESS: 0xff,
 	} as const;
 
-	static readonly CALIBRATION = {
+	public static readonly CALIBRATION = {
 		X_MIN: 0,
 		X_MAX: 1,
 		Y_MIN: 2,
@@ -81,22 +81,22 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 	} as const;
 
 	#readMode: MiniJoyCReadMode = "pos8";
-	configure(options: { readMode?: MiniJoyCReadMode }): void {
+	public configure(options: { readMode?: MiniJoyCReadMode }): void {
 		super.configure(options);
 		if ("readMode" in options) this.#readMode = readMode(options.readMode as string);
 	}
-	get configuration(): { interrupt: boolean; readMode: MiniJoyCReadMode } {
+	public get configuration(): { interrupt: boolean; readMode: MiniJoyCReadMode } {
 		return { ...super.configuration, readMode: this.#readMode };
 	}
-	get readMode(): MiniJoyCReadMode {
+	public get readMode(): MiniJoyCReadMode {
 		assertOpen(this);
 		return this.#readMode;
 	}
-	set readMode(value: MiniJoyCReadMode) {
+	public set readMode(value: MiniJoyCReadMode) {
 		this.configure({ readMode: value });
 	}
 
-	constructor(options: MiniJoyCOptions) {
+	public constructor(options: MiniJoyCOptions) {
 		super(options, { address: MiniJoyC.DEFAULT_ADDRESS, hz: MiniJoyC.DEFAULT_HZ, name: "MiniJoyC", port: "hat" });
 		try {
 			ownResource(this, this.led);
@@ -110,7 +110,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		}
 	}
 
-	read(): MiniJoyCState {
+	public read(): MiniJoyCState {
 		assertOpen(this);
 		return {
 			...this.readXY(),
@@ -118,7 +118,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	readXY(mode: MiniJoyCReadMode = this.readMode): MiniJoyCPosition {
+	public readXY(mode: MiniJoyCReadMode = this.readMode): MiniJoyCPosition {
 		assertOpen(this);
 		switch (readMode(mode)) {
 			case "adc":
@@ -130,7 +130,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		}
 	}
 
-	readADC(): MiniJoyCPosition {
+	public readADC(): MiniJoyCPosition {
 		assertOpen(this);
 		return {
 			x: this.#readWordLE(MiniJoyC.REGISTER.ADC_VALUE),
@@ -138,7 +138,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	readPosition8Bit(): MiniJoyCPosition {
+	public readPosition8Bit(): MiniJoyCPosition {
 		assertOpen(this);
 		return {
 			x: signed8(this.#readByte(MiniJoyC.REGISTER.POSITION_8_BIT)),
@@ -146,7 +146,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	readPosition10Bit(): MiniJoyCPosition {
+	public readPosition10Bit(): MiniJoyCPosition {
 		assertOpen(this);
 		return {
 			x: signed16(this.#readWordLE(MiniJoyC.REGISTER.POSITION_10_BIT)),
@@ -154,12 +154,12 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	isButtonPressed(): boolean {
+	public isButtonPressed(): boolean {
 		assertOpen(this);
 		return this.#readByte(MiniJoyC.REGISTER.BUTTON) !== 0;
 	}
 
-	setLed(color: RGBColor): void {
+	public setLed(color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			MiniJoyC.REGISTER.RGB_LED,
@@ -171,12 +171,12 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		);
 	}
 
-	readCalibration(index: MiniJoyCCalibrationIndex): number {
+	public readCalibration(index: MiniJoyCCalibrationIndex): number {
 		assertOpen(this);
 		return this.#readWordLE(MiniJoyC.REGISTER.CALIBRATION + calibrationIndex(index) * 2);
 	}
 
-	readCalibrationValues(): MiniJoyCCalibration {
+	public readCalibrationValues(): MiniJoyCCalibration {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(MiniJoyC.REGISTER.CALIBRATION, 12));
 		return {
@@ -189,7 +189,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		};
 	}
 
-	writeCalibration(index: MiniJoyCCalibrationIndex, value: number): void {
+	public writeCalibration(index: MiniJoyCCalibrationIndex, value: number): void {
 		assertOpen(this);
 		busFor(this).writeUint16(
 			MiniJoyC.REGISTER.CALIBRATION + calibrationIndex(index) * 2,
@@ -199,7 +199,7 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		Timer.delay(1000);
 	}
 
-	writeCalibrationValues(values: MiniJoyCCalibration): void {
+	public writeCalibrationValues(values: MiniJoyCCalibration): void {
 		assertOpen(this);
 		const buffer = new ArrayBuffer(12);
 		const data = new DataView(buffer);
@@ -213,17 +213,17 @@ export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCSt
 		Timer.delay(1000);
 	}
 
-	getFirmwareVersion(): number {
+	public getFirmwareVersion(): number {
 		assertOpen(this);
 		return this.#readByte(MiniJoyC.REGISTER.FIRMWARE_VERSION);
 	}
 
-	getI2CAddress(): number {
+	public getI2CAddress(): number {
 		assertOpen(this);
 		return readAddress(this, MiniJoyC.REGISTER.I2C_ADDRESS);
 	}
 
-	setI2CAddress(address: number): void {
+	public setI2CAddress(address: number): void {
 		assertOpen(this);
 		changeAddress(this, MiniJoyC.REGISTER.I2C_ADDRESS, address);
 	}

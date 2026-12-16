@@ -30,7 +30,7 @@ export type FaderLedIOConstructor = new (options: { pin: number; length: number;
 // https://docs.m5stack.com/ja/unit/fader
 export default class Fader extends Peripheral {
 	#flushLeds = () => this.show();
-	readonly leds = new LedCollection(
+	public readonly leds = new LedCollection(
 		Array.from(
 			{ length: 14 },
 			(_, index) =>
@@ -43,13 +43,13 @@ export default class Fader extends Peripheral {
 		),
 	);
 
-	static readonly LED_COUNT = 14;
-	static readonly COLUMN_COUNT = 2;
-	static readonly LEVEL_COUNT = 7;
+	public static readonly LED_COUNT = 14;
+	public static readonly COLUMN_COUNT = 2;
+	public static readonly LEVEL_COUNT = 7;
 
 	#sensor: AnalogInput;
 	#leds: FaderLedIO;
-	constructor(options: FaderOptions) {
+	public constructor(options: FaderOptions) {
 		super(options);
 		try {
 			if (options.sensor !== undefined) optionsObject(options.sensor);
@@ -70,54 +70,54 @@ export default class Fader extends Peripheral {
 			throw error;
 		}
 	}
-	configure(options: { brightness?: number }): void {
+	public configure(options: { brightness?: number }): void {
 		super.configure(options);
 		if ("brightness" in options) {
 			this.#leds.brightness = Fader.#colorComponent(options.brightness as number, "brightness");
 			this.#leds.update();
 		}
 	}
-	get configuration(): { interrupt: boolean; brightness: number } {
+	public get configuration(): { interrupt: boolean; brightness: number } {
 		return { ...super.configuration, brightness: this.#leds.brightness };
 	}
-	sample(): FaderSample {
+	public sample(): FaderSample {
 		assertOpen(this);
 		return { ...this.#sensor.read(), time: Date.now() };
 	}
 
-	get brightness(): number {
+	public get brightness(): number {
 		assertOpen(this);
 		return this.#leds.brightness;
 	}
 
-	set brightness(value: number) {
+	public set brightness(value: number) {
 		assertOpen(this);
 		this.configure({ brightness: value });
 	}
 
-	read(): number {
+	public read(): number {
 		assertOpen(this);
 		return this.#sensor.readRaw();
 	}
 
-	readSample(): FaderSample {
+	public readSample(): FaderSample {
 		assertOpen(this);
 		return this.sample();
 	}
 
-	static ledIndex(column: FaderLedColumn, level: number): number {
+	public static ledIndex(column: FaderLedColumn, level: number): number {
 		Fader.#validateLevel(level);
 		if (column === "right") return level;
 		if (column === "left") return Fader.LED_COUNT - 1 - level;
 		throw new RangeError('column must be "left" or "right"');
 	}
 
-	setLed(column: FaderLedColumn, level: number, color: RGBColor, update = true): void {
+	public setLed(column: FaderLedColumn, level: number, color: RGBColor, update = true): void {
 		assertOpen(this);
 		this.setPixel(Fader.ledIndex(column, level), color, update);
 	}
 
-	setLevel(level: number, color: RGBColor, update = true): void {
+	public setLevel(level: number, color: RGBColor, update = true): void {
 		assertOpen(this);
 		Fader.#validateLevel(level);
 		this.setLed("left", level, color, false);
@@ -125,13 +125,13 @@ export default class Fader extends Peripheral {
 		if (update) this.show();
 	}
 
-	fillColumn(column: FaderLedColumn, color: RGBColor, update = true): void {
+	public fillColumn(column: FaderLedColumn, color: RGBColor, update = true): void {
 		assertOpen(this);
 		for (let level = 0; level < Fader.LEVEL_COUNT; level++) this.setLed(column, level, color, false);
 		if (update) this.show();
 	}
 
-	setPixel(index: number, color: RGBColor, update = true): void {
+	public setPixel(index: number, color: RGBColor, update = true): void {
 		assertOpen(this);
 		if (!Number.isInteger(index) || index < 0 || index >= Fader.LED_COUNT)
 			throw new RangeError(`index must be an integer from 0 to ${Fader.LED_COUNT - 1}`);
@@ -147,7 +147,7 @@ export default class Fader extends Peripheral {
 		if (update) this.show();
 	}
 
-	fill(color: RGBColor): void {
+	public fill(color: RGBColor): void {
 		assertOpen(this);
 		this.#leds.fill(
 			this.#leds.makeRGB(
@@ -159,7 +159,7 @@ export default class Fader extends Peripheral {
 		this.show();
 	}
 
-	show(): void {
+	public show(): void {
 		assertOpen(this);
 		this.#leds.update();
 	}

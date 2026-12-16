@@ -19,11 +19,11 @@ export interface JoyStick2Options extends SMBusPortOptions<JoyStick2IO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit-JoyStick2
 export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick2State> {
-	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
-	static readonly DEFAULT_ADDRESS = 0x63;
-	static readonly DEFAULT_HZ = 400_000;
-	static readonly REGISTER = {
+	public static readonly DEFAULT_ADDRESS = 0x63;
+	public static readonly DEFAULT_HZ = 400_000;
+	public static readonly REGISTER = {
 		ADC_VALUE_12BITS_REG: 0x00,
 		ADC_VALUE_8BITS_REG: 0x10,
 		BUTTON_REG: 0x20,
@@ -36,7 +36,7 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 		I2C_ADDRESS_REG: 0xff,
 	} as const;
 
-	constructor(options: JoyStick2Options) {
+	public constructor(options: JoyStick2Options) {
 		super(options, { address: JoyStick2.DEFAULT_ADDRESS, hz: JoyStick2.DEFAULT_HZ, name: "JoyStick2" });
 		try {
 			ownResource(this, this.led);
@@ -48,7 +48,7 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 		}
 	}
 
-	read(): JoyStick2State {
+	public read(): JoyStick2State {
 		assertOpen(this);
 		return {
 			...this.readXY(),
@@ -56,7 +56,7 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 		};
 	}
 
-	readXY(): JoyStick2Position {
+	public readXY(): JoyStick2Position {
 		assertOpen(this);
 		return this.#readMappedValue8bit();
 	}
@@ -72,12 +72,12 @@ export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick
 		};
 	}
 
-	isButtonPressed(): boolean {
+	public isButtonPressed(): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(JoyStick2.REGISTER.BUTTON_REG) === 0;
 	}
 
-	setLed(color: RGBColor): void {
+	public setLed(color: RGBColor): void {
 		assertOpen(this);
 		const bus = busFor(this);
 		bus.writeUint8(JoyStick2.REGISTER.RGB_LED_REG, integerInRange(color.b, "b", 0, 0xff));

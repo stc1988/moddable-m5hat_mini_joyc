@@ -1,0 +1,9 @@
+or {
+	JsMethodClassMember(),
+	JsPropertyClassMember(),
+	JsGetterClassMember(),
+	JsSetterClassMember()
+} as $member where {
+	$member <: r"(?s)(?:private|protected)\s+.*",
+	register_diagnostic(span=$member, message="Use #private members or module functions to hide driver internals.")
+}

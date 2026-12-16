@@ -1,0 +1,4 @@
+`import $timer from "timer"` where {
+	$program <: contains `$timer.repeat` as $poll,
+	register_diagnostic(span=$poll, message="Keep polling in the caller or hmi/watch.")
+}

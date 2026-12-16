@@ -10,7 +10,7 @@ export interface AngleOptions extends PeripheralOptions {
 }
 export default class Angle extends Peripheral {
 	#sensor: AnalogInput;
-	constructor(options: AngleOptions) {
+	public constructor(options: AngleOptions) {
 		super(options);
 		try {
 			this.#sensor = ownResource(this, new AnalogInput(options.sensor));
@@ -20,15 +20,15 @@ export default class Angle extends Peripheral {
 			throw error;
 		}
 	}
-	sample(): AngleSample {
+	public sample(): AngleSample {
 		assertOpen(this);
 		return { ...this.#sensor.read(), time: Date.now() };
 	}
-	read(): number {
+	public read(): number {
 		assertOpen(this);
 		return this.#sensor.readRaw();
 	}
-	readSample(): AngleSample {
+	public readSample(): AngleSample {
 		return this.sample();
 	}
 }

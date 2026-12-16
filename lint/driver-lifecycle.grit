@@ -1,0 +1,14 @@
+or {
+	or {
+		JsMethodClassMember(),
+		JsPropertyClassMember(),
+		JsGetterClassMember(),
+		JsSetterClassMember()
+	} as $member where {
+		$member <: r"(?s)(?:(?:public|override|readonly|get|set|async)\s+)*(?:close|\[Symbol\.dispose\])\s*[(=:].*",
+		register_diagnostic(span=$member, message="Inherit close and Symbol.dispose from Peripheral. Register cleanup with ownResource.")
+	},
+	`$prototype[Symbol.dispose] = $value` as $assignment where {
+		register_diagnostic(span=$assignment, message="Inherit Symbol.dispose from Peripheral.")
+	}
+}

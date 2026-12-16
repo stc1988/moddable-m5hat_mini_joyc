@@ -43,12 +43,12 @@ const REGISTER = {
 
 // https://docs.m5stack.com/ja/unit/UNIT-Scroll
 export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
-	readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
 
-	static readonly DEFAULT_ADDRESS = 0x40;
-	static readonly DEFAULT_HZ = 400_000;
+	public static readonly DEFAULT_ADDRESS = 0x40;
+	public static readonly DEFAULT_HZ = 400_000;
 
-	constructor(options: ScrollOptions) {
+	public constructor(options: ScrollOptions) {
 		super(options, { address: Scroll.DEFAULT_ADDRESS, hz: Scroll.DEFAULT_HZ, name: "Scroll" });
 		try {
 			ownResource(this, this.led);
@@ -61,7 +61,7 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 		}
 	}
 
-	read(): ScrollState {
+	public read(): ScrollState {
 		assertOpen(this);
 		return {
 			value: this.readEncoder(),
@@ -69,33 +69,33 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 		};
 	}
 
-	readEncoder(): number {
+	public readEncoder(): number {
 		assertOpen(this);
 		return signed16(busFor(this).readUint16(REGISTER.ENCODER, false));
 	}
 
-	readIncrement(): number {
+	public readIncrement(): number {
 		assertOpen(this);
 		return signed16(busFor(this).readUint16(REGISTER.INCREMENT, false));
 	}
 
-	isButtonPressed(): boolean {
+	public isButtonPressed(): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.BUTTON) === 0;
 	}
 
-	setEncoder(value: number): void {
+	public setEncoder(value: number): void {
 		assertOpen(this);
 		const encoder = integerInRange(value, "value", -0x8000, 0x7fff);
 		busFor(this).writeUint16(REGISTER.ENCODER, encoder & 0xffff, false);
 	}
 
-	resetEncoder(): void {
+	public resetEncoder(): void {
 		assertOpen(this);
 		busFor(this).writeUint8(REGISTER.RESET, 1);
 	}
 
-	setLed(color: RGBColor): void {
+	public setLed(color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			REGISTER.RGB_LED,
@@ -108,33 +108,33 @@ export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
 		);
 	}
 
-	getLed(): RGBColor {
+	public getLed(): RGBColor {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(REGISTER.RGB_LED, 4));
 		return { r: data.getUint8(1), g: data.getUint8(2), b: data.getUint8(3) };
 	}
 
-	getBootloaderVersion(): number {
+	public getBootloaderVersion(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.BOOTLOADER_VERSION) & 0xff;
 	}
 
-	getFirmwareVersion(): number {
+	public getFirmwareVersion(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(REGISTER.FIRMWARE_VERSION) & 0xff;
 	}
 
-	getI2CAddress(): number {
+	public getI2CAddress(): number {
 		assertOpen(this);
 		return readAddress(this, REGISTER.I2C_ADDRESS);
 	}
 
-	setI2CAddress(address: number): void {
+	public setI2CAddress(address: number): void {
 		assertOpen(this);
 		changeAddress(this, REGISTER.I2C_ADDRESS, address);
 	}
 
-	enterBootloader(): void {
+	public enterBootloader(): void {
 		assertOpen(this);
 		busFor(this).writeUint8(REGISTER.JUMP_TO_BOOTLOADER, 1);
 	}

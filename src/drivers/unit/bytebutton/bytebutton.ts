@@ -25,51 +25,51 @@ export interface ByteButtonOptions extends BytePanelOptions<ByteButtonIO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit%20ByteButton
 export default class ByteButton extends BytePanel<ByteButtonIOInstance, ByteButtonState> {
-	static readonly DEFAULT_ADDRESS = 0x47;
-	static readonly DEFAULT_HZ = 400_000;
-	static readonly BUTTON_COUNT = 8;
-	static readonly LED_COUNT = 9;
+	public static readonly DEFAULT_ADDRESS = 0x47;
+	public static readonly DEFAULT_HZ = 400_000;
+	public static readonly BUTTON_COUNT = 8;
+	public static readonly LED_COUNT = 9;
 
-	static readonly LED_MODE = {
+	public static readonly LED_MODE = {
 		MANUAL: 0,
 		BUTTON: 1,
 	} as const;
 
-	constructor(options: ByteButtonOptions) {
+	public constructor(options: ByteButtonOptions) {
 		super(options, ByteButton.DEFAULT_ADDRESS, "bytebutton");
 	}
 
-	read(): ByteButtonState {
+	public read(): ByteButtonState {
 		assertOpen(this);
 		return { buttons: this.readButtons() };
 	}
 
-	readButtons(): number {
+	public readButtons(): number {
 		assertOpen(this);
 		return readInputs(this, true);
 	}
 
-	readButton(button: number): boolean {
+	public readButton(button: number): boolean {
 		assertOpen(this);
 		return readInput(this, button, true);
 	}
 
-	setButtonLed(button: number, pressed: boolean, color: RGBColor): void {
+	public setButtonLed(button: number, pressed: boolean, color: RGBColor): void {
 		assertOpen(this);
 		setInputLed(this, button, pressed, color);
 	}
 
-	getButtonLed(button: number, pressed: boolean): RGBColor {
+	public getButtonLed(button: number, pressed: boolean): RGBColor {
 		assertOpen(this);
 		return getInputLed(this, button, pressed);
 	}
 
-	setLedMode(mode: ByteButtonLedMode): void {
+	public setLedMode(mode: ByteButtonLedMode): void {
 		assertOpen(this);
 		this.configure({ ledMode: mode });
 	}
 
-	getLedMode(): ByteButtonLedMode {
+	public getLedMode(): ByteButtonLedMode {
 		assertOpen(this);
 		return this.configuration.ledMode;
 	}

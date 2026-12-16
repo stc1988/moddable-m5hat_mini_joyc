@@ -25,51 +25,51 @@ export interface ByteSwitchOptions extends BytePanelOptions<ByteSwitchIO> {}
 
 // https://docs.m5stack.com/en/unit/Unit%20ByteSwitch
 export default class ByteSwitch extends BytePanel<ByteSwitchIOInstance, ByteSwitchState> {
-	static readonly DEFAULT_ADDRESS = 0x46;
-	static readonly DEFAULT_HZ = 400_000;
-	static readonly SWITCH_COUNT = 8;
-	static readonly LED_COUNT = 9;
+	public static readonly DEFAULT_ADDRESS = 0x46;
+	public static readonly DEFAULT_HZ = 400_000;
+	public static readonly SWITCH_COUNT = 8;
+	public static readonly LED_COUNT = 9;
 
-	static readonly LED_MODE = {
+	public static readonly LED_MODE = {
 		MANUAL: 0,
 		SWITCH: 1,
 	} as const;
 
-	constructor(options: ByteSwitchOptions) {
+	public constructor(options: ByteSwitchOptions) {
 		super(options, ByteSwitch.DEFAULT_ADDRESS, "byteswitch");
 	}
 
-	read(): ByteSwitchState {
+	public read(): ByteSwitchState {
 		assertOpen(this);
 		return { switches: this.readSwitches() };
 	}
 
-	readSwitches(): number {
+	public readSwitches(): number {
 		assertOpen(this);
 		return readInputs(this, false);
 	}
 
-	readSwitch(switchIndex: number): boolean {
+	public readSwitch(switchIndex: number): boolean {
 		assertOpen(this);
 		return readInput(this, switchIndex, false);
 	}
 
-	setSwitchLed(switchIndex: number, on: boolean, color: RGBColor): void {
+	public setSwitchLed(switchIndex: number, on: boolean, color: RGBColor): void {
 		assertOpen(this);
 		setInputLed(this, switchIndex, on, color);
 	}
 
-	getSwitchLed(switchIndex: number, on: boolean): RGBColor {
+	public getSwitchLed(switchIndex: number, on: boolean): RGBColor {
 		assertOpen(this);
 		return getInputLed(this, switchIndex, on);
 	}
 
-	setLedMode(mode: ByteSwitchLedMode): void {
+	public setLedMode(mode: ByteSwitchLedMode): void {
 		assertOpen(this);
 		this.configure({ ledMode: mode });
 	}
 
-	getLedMode(): ByteSwitchLedMode {
+	public getLedMode(): ByteSwitchLedMode {
 		assertOpen(this);
 		return this.configuration.ledMode;
 	}

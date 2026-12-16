@@ -125,3 +125,17 @@ invalidate stale ticks, including reentrant stops/closes from sampling or user c
 the comparison baseline; failed reads, comparisons, and notifications preserve it for retry. Close discards references
 and cancels the timer. Source ownership is opt-in through `closeSource: true`; otherwise the caller closes the source.
 Product manifests do not pull in this optional layer. See [watchInput](watch.md) for options and examples.
+
+## Driver lint rules
+
+Biome checks `src/drivers/**/*.ts`. Mark intentional exports on classes with `public`. Use JavaScript
+`#private` members or module functions for internals. TypeScript `private` and `protected` members can still be
+accessed in JavaScript. A protected constructor is allowed.
+
+The GritQL plugins in `lint/` flag lifecycle overrides and direct use of `repeat` on the default import from
+`timer`, including renamed imports. Register cleanup with `ownResource`. Synchronous `Timer.delay()` remains
+available for device protocols. Biome also restricts imports of `hmi/watch` and direct use of the global
+`device` in drivers. Resolve board defaults in the shared adapters.
+
+These checks cover source patterns. Indirect calls and deliberate public additions still need review.
+Runtime tests check IO ownership, actual timer creation, notification behavior and cleanup.

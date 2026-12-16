@@ -37,7 +37,7 @@ export interface Angle8Options extends SMBusDeviceOptions<Angle8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Angle
 export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
-	readonly leds = new LedCollection(
+	public readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },
 			(_, index) =>
@@ -49,13 +49,13 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		),
 	);
 
-	static readonly DEFAULT_ADDRESS = 0x43;
-	static readonly DEFAULT_HZ = 400_000;
-	static readonly ANGLE_COUNT = 8;
-	static readonly LED_COUNT = 9;
-	static readonly SWITCH_LED = 8;
+	public static readonly DEFAULT_ADDRESS = 0x43;
+	public static readonly DEFAULT_HZ = 400_000;
+	public static readonly ANGLE_COUNT = 8;
+	public static readonly LED_COUNT = 9;
+	public static readonly SWITCH_LED = 8;
 
-	static readonly REGISTER = {
+	public static readonly REGISTER = {
 		ANALOG_12BIT: 0x00,
 		ANALOG_8BIT: 0x10,
 		SWITCH: 0x20,
@@ -64,7 +64,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		I2C_ADDRESS: 0xff,
 	} as const;
 
-	constructor(options: Angle8Options) {
+	public constructor(options: Angle8Options) {
 		super(options, { address: Angle8.DEFAULT_ADDRESS, hz: Angle8.DEFAULT_HZ, name: "Angle8" });
 		try {
 			ownResource(this, this.leds);
@@ -76,7 +76,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		}
 	}
 
-	read(): Angle8State {
+	public read(): Angle8State {
 		assertOpen(this);
 		return {
 			angles: this.readAngles(),
@@ -84,7 +84,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		};
 	}
 
-	readAngles(resolution: Angle8Resolution = 12): number[] {
+	public readAngles(resolution: Angle8Resolution = 12): number[] {
 		assertOpen(this);
 		Angle8.#resolution(resolution);
 		if (resolution === 8)
@@ -96,7 +96,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		return angles;
 	}
 
-	readAngle(angle: number, resolution: Angle8Resolution = 12): number {
+	public readAngle(angle: number, resolution: Angle8Resolution = 12): number {
 		assertOpen(this);
 		const index = Angle8.#angleIndex(angle);
 		Angle8.#resolution(resolution);
@@ -106,12 +106,12 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		return data.getUint16(0, true) & 0x0fff;
 	}
 
-	isSwitchOn(): boolean {
+	public isSwitchOn(): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(Angle8.REGISTER.SWITCH) !== 0;
 	}
 
-	setLed(led: number, color: RGBColor, brightness = 100): void {
+	public setLed(led: number, color: RGBColor, brightness = 100): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			Angle8.REGISTER.RGB_LED + Angle8.#ledIndex(led) * 4,
@@ -124,7 +124,7 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		);
 	}
 
-	getLed(led: number): Angle8Color {
+	public getLed(led: number): Angle8Color {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(Angle8.REGISTER.RGB_LED + Angle8.#ledIndex(led) * 4, 4));
 		return {
@@ -135,17 +135,17 @@ export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
 		};
 	}
 
-	getFirmwareVersion(): number {
+	public getFirmwareVersion(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(Angle8.REGISTER.FIRMWARE_VERSION) & 0xff;
 	}
 
-	getI2CAddress(): number {
+	public getI2CAddress(): number {
 		assertOpen(this);
 		return readAddress(this, Angle8.REGISTER.I2C_ADDRESS);
 	}
 
-	setI2CAddress(address: number): void {
+	public setI2CAddress(address: number): void {
 		assertOpen(this);
 		changeAddress(this, Angle8.REGISTER.I2C_ADDRESS, address);
 	}

@@ -15,11 +15,11 @@ export interface JoyStickOptions extends SMBusPortOptions<JoyStickIO> {}
 
 // https://docs.m5stack.com/ja/unit/joystick_1.1
 export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickState> {
-	static readonly DEFAULT_ADDRESS = 0x52;
-	static readonly DEFAULT_HZ = 400_000;
-	static readonly STATE_LENGTH = 3;
+	public static readonly DEFAULT_ADDRESS = 0x52;
+	public static readonly DEFAULT_HZ = 400_000;
+	public static readonly STATE_LENGTH = 3;
 
-	constructor(options: JoyStickOptions) {
+	public constructor(options: JoyStickOptions) {
 		super(options, { address: JoyStick.DEFAULT_ADDRESS, hz: JoyStick.DEFAULT_HZ, name: "JoyStick" });
 		try {
 			this.read();
@@ -29,7 +29,7 @@ export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickSt
 		}
 	}
 
-	read(): JoyStickState {
+	public read(): JoyStickState {
 		assertOpen(this);
 		const data = new DataView(busFor(this).read(JoyStick.STATE_LENGTH));
 		return {
@@ -39,13 +39,13 @@ export default class JoyStick extends SMBusDevice<JoyStickIOInstance, JoyStickSt
 		};
 	}
 
-	readXY(): JoyStickPosition {
+	public readXY(): JoyStickPosition {
 		assertOpen(this);
 		const { x, y } = this.read();
 		return { x, y };
 	}
 
-	isButtonPressed(): boolean {
+	public isButtonPressed(): boolean {
 		assertOpen(this);
 		return this.read().pressed;
 	}

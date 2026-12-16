@@ -26,7 +26,7 @@ export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO> {}
 
 // https://docs.m5stack.com/en/unit/encoder
 export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState> {
-	readonly leds = new LedCollection(
+	public readonly leds = new LedCollection(
 		Array.from(
 			{ length: 2 },
 			(_, index) =>
@@ -38,16 +38,16 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 		),
 	);
 
-	static readonly DEFAULT_ADDRESS = 0x40;
-	static readonly DEFAULT_HZ = 200_000;
-	static readonly LED_COUNT = 2;
+	public static readonly DEFAULT_ADDRESS = 0x40;
+	public static readonly DEFAULT_HZ = 200_000;
+	public static readonly LED_COUNT = 2;
 
-	static readonly MODE = {
+	public static readonly MODE = {
 		PULSE: 0,
 		AB: 1,
 	} as const;
 
-	static readonly REGISTER = {
+	public static readonly REGISTER = {
 		MODE: 0x00,
 		ENCODER: 0x10,
 		BUTTON: 0x20,
@@ -56,7 +56,7 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 	} as const;
 
 	#mode: EncoderMode = 0;
-	configure(options: { mode?: EncoderMode }): void {
+	public configure(options: { mode?: EncoderMode }): void {
 		super.configure(options);
 		if ("mode" in options) {
 			const mode = integerInRange(options.mode as number, "mode", 0, 1) as EncoderMode;
@@ -64,11 +64,11 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 			this.#mode = mode;
 		}
 	}
-	get configuration(): { interrupt: boolean; mode: EncoderMode } {
+	public get configuration(): { interrupt: boolean; mode: EncoderMode } {
 		return { ...super.configuration, mode: this.#mode };
 	}
 
-	constructor(options: EncoderOptions) {
+	public constructor(options: EncoderOptions) {
 		super(options, { address: Encoder.DEFAULT_ADDRESS, hz: Encoder.DEFAULT_HZ, name: "Encoder" });
 		try {
 			ownResource(this, this.leds);
@@ -82,7 +82,7 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 		}
 	}
 
-	read(): EncoderState {
+	public read(): EncoderState {
 		assertOpen(this);
 		return {
 			value: this.readEncoder(),
@@ -90,38 +90,38 @@ export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState
 		};
 	}
 
-	readEncoder(): number {
+	public readEncoder(): number {
 		assertOpen(this);
 		return signed16(busFor(this).readUint16(Encoder.REGISTER.ENCODER, false));
 	}
 
-	setEncoder(value: number): void {
+	public setEncoder(value: number): void {
 		assertOpen(this);
 		const encoder = integerInRange(value, "value", -0x8000, 0x7fff);
 		busFor(this).writeUint16(Encoder.REGISTER.ENCODER, encoder & 0xffff, false);
 	}
 
-	resetEncoder(): void {
+	public resetEncoder(): void {
 		assertOpen(this);
 		busFor(this).writeUint8(Encoder.REGISTER.RESET, 1);
 	}
 
-	isButtonPressed(): boolean {
+	public isButtonPressed(): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(Encoder.REGISTER.BUTTON) !== 0;
 	}
 
-	setMode(mode: EncoderMode): void {
+	public setMode(mode: EncoderMode): void {
 		assertOpen(this);
 		this.configure({ mode });
 	}
 
-	setLed(led: number, color: RGBColor): void {
+	public setLed(led: number, color: RGBColor): void {
 		assertOpen(this);
 		this.#writeLed(integerInRange(led, "led", 0, Encoder.LED_COUNT - 1) + 1, color);
 	}
 
-	setAllLeds(color: RGBColor): void {
+	public setAllLeds(color: RGBColor): void {
 		assertOpen(this);
 		this.#writeLed(0, color);
 	}

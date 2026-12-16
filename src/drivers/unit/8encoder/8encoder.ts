@@ -33,7 +33,7 @@ export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Encoder
 export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8State> {
-	readonly leds = new LedCollection(
+	public readonly leds = new LedCollection(
 		Array.from(
 			{ length: 9 },
 			(_, index) =>
@@ -45,14 +45,14 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		),
 	);
 
-	static readonly DEFAULT_ADDRESS = 0x41;
-	static readonly DEFAULT_HZ = 100_000;
-	static readonly ENCODER_COUNT = 8;
-	static readonly BUTTON_COUNT = 8;
-	static readonly LED_COUNT = 9;
-	static readonly SWITCH_LED = 8;
+	public static readonly DEFAULT_ADDRESS = 0x41;
+	public static readonly DEFAULT_HZ = 100_000;
+	public static readonly ENCODER_COUNT = 8;
+	public static readonly BUTTON_COUNT = 8;
+	public static readonly LED_COUNT = 9;
+	public static readonly SWITCH_LED = 8;
 
-	static readonly REGISTER = {
+	public static readonly REGISTER = {
 		ENCODER: 0x00,
 		INCREMENT: 0x20,
 		RESET_COUNTER: 0x40,
@@ -66,7 +66,7 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		I2C_ADDRESS: 0xff,
 	} as const;
 
-	constructor(options: Encoder8Options) {
+	public constructor(options: Encoder8Options) {
 		super(options, { address: Encoder8.DEFAULT_ADDRESS, hz: Encoder8.DEFAULT_HZ, name: "Encoder8" });
 		try {
 			ownResource(this, this.leds);
@@ -79,7 +79,7 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		}
 	}
 
-	read(): Encoder8State {
+	public read(): Encoder8State {
 		assertOpen(this);
 		return {
 			encoders: this.readEncoders(),
@@ -88,18 +88,18 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		};
 	}
 
-	readEncoders(): number[] {
+	public readEncoders(): number[] {
 		assertOpen(this);
 		return Encoder8.#readSignedValues(busFor(this).readBuffer(Encoder8.REGISTER.ENCODER, Encoder8.ENCODER_COUNT * 4));
 	}
 
-	readEncoder(encoder: number): number {
+	public readEncoder(encoder: number): number {
 		assertOpen(this);
 		const data = busFor(this).readBuffer(Encoder8.REGISTER.ENCODER + Encoder8.#encoderIndex(encoder) * 4, 4);
 		return signed32(new DataView(data), 0);
 	}
 
-	setEncoder(encoder: number, value: number): void {
+	public setEncoder(encoder: number, value: number): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			Encoder8.REGISTER.ENCODER + Encoder8.#encoderIndex(encoder) * 4,
@@ -107,55 +107,55 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		);
 	}
 
-	readIncrements(): number[] {
+	public readIncrements(): number[] {
 		assertOpen(this);
 		return Encoder8.#readSignedValues(busFor(this).readBuffer(Encoder8.REGISTER.INCREMENT, Encoder8.ENCODER_COUNT * 4));
 	}
 
-	readIncrement(encoder: number): number {
+	public readIncrement(encoder: number): number {
 		assertOpen(this);
 		const data = busFor(this).readBuffer(Encoder8.REGISTER.INCREMENT + Encoder8.#encoderIndex(encoder) * 4, 4);
 		return signed32(new DataView(data), 0);
 	}
 
-	readEncoderChangeFlags(): number {
+	public readEncoderChangeFlags(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(Encoder8.REGISTER.ENCODER_CHANGE_FLAGS) & 0xff;
 	}
 
-	resetEncoder(encoder: number): void {
+	public resetEncoder(encoder: number): void {
 		assertOpen(this);
 		busFor(this).writeUint8(Encoder8.REGISTER.RESET_COUNTER + Encoder8.#encoderIndex(encoder), 1);
 	}
 
-	resetEncoders(): void {
+	public resetEncoders(): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(Encoder8.REGISTER.RESET_COUNTER, Uint8Array.of(1, 1, 1, 1, 1, 1, 1, 1));
 	}
 
-	readButtons(): number {
+	public readButtons(): number {
 		assertOpen(this);
 		return ~busFor(this).readUint8(Encoder8.REGISTER.BUTTONS) & 0xff;
 	}
 
-	isButtonPressed(button: number): boolean {
+	public isButtonPressed(button: number): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(Encoder8.REGISTER.BUTTON + Encoder8.#buttonIndex(button)) === 0;
 	}
 
-	readButtonToggleCounts(): number[] {
+	public readButtonToggleCounts(): number[] {
 		assertOpen(this);
 		return Array.from(
 			new Uint8Array(busFor(this).readBuffer(Encoder8.REGISTER.BUTTON_TOGGLE_COUNT, Encoder8.BUTTON_COUNT)),
 		);
 	}
 
-	isSwitchOn(): boolean {
+	public isSwitchOn(): boolean {
 		assertOpen(this);
 		return busFor(this).readUint8(Encoder8.REGISTER.SWITCH) !== 0;
 	}
 
-	setLed(led: number, color: RGBColor): void {
+	public setLed(led: number, color: RGBColor): void {
 		assertOpen(this);
 		busFor(this).writeBuffer(
 			Encoder8.REGISTER.RGB_LED + Encoder8.#ledIndex(led) * 3,
@@ -163,13 +163,13 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		);
 	}
 
-	getLed(led: number): RGBColor {
+	public getLed(led: number): RGBColor {
 		assertOpen(this);
 		const data = new DataView(busFor(this).readBuffer(Encoder8.REGISTER.RGB_LED + Encoder8.#ledIndex(led) * 3, 3));
 		return { r: data.getUint8(0), g: data.getUint8(1), b: data.getUint8(2) };
 	}
 
-	setAllLeds(color: RGBColor): void {
+	public setAllLeds(color: RGBColor): void {
 		assertOpen(this);
 		const red = Encoder8.#byte(color.r, "r");
 		const green = Encoder8.#byte(color.g, "g");
@@ -183,17 +183,17 @@ export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8St
 		busFor(this).writeBuffer(Encoder8.REGISTER.RGB_LED, data);
 	}
 
-	getFirmwareVersion(): number {
+	public getFirmwareVersion(): number {
 		assertOpen(this);
 		return busFor(this).readUint8(Encoder8.REGISTER.FIRMWARE_VERSION) & 0xff;
 	}
 
-	getI2CAddress(): number {
+	public getI2CAddress(): number {
 		assertOpen(this);
 		return readAddress(this, Encoder8.REGISTER.I2C_ADDRESS);
 	}
 
-	setI2CAddress(address: number): void {
+	public setI2CAddress(address: number): void {
 		assertOpen(this);
 		changeAddress(this, Encoder8.REGISTER.I2C_ADDRESS, address);
 	}

@@ -31,5 +31,39 @@
 				"organizeImports": "on"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["src/drivers/**/*.ts"],
+			"plugins": ["./lint/driver-members.grit", "./lint/driver-lifecycle.grit", "./lint/driver-polling.grit"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"hmi/watch": "Keep polling in the caller."
+								}
+							}
+						},
+						"noRestrictedGlobals": {
+							"level": "error",
+							"options": {
+								"deniedGlobals": {
+									"device": "Resolve board IO in the shared adapters."
+								}
+							}
+						},
+						"useConsistentMemberAccessibility": {
+							"level": "error",
+							"options": {
+								"accessibility": "explicit"
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }
