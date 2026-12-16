@@ -8,6 +8,10 @@ export interface SampleSource<State extends object> {
 export interface WatchInputOptions<State extends object> {
 	interval?: number;
 	deadband?: number;
+	/** Additional top-level fields compared without a numeric deadband. */
+	discrete?: readonly (keyof State & string)[];
+	/** Additional top-level fields ignored by the built-in comparator. */
+	ignore?: readonly (keyof State & string)[];
 	onChanged(this: SampleSource<State>, sample: State, previous: State | undefined): void;
 	onError?(this: SampleSource<State>, error: unknown): void;
 	changed?(this: SampleSource<State>, sample: State, previous: State): boolean;
@@ -24,10 +28,26 @@ function copy<Value>(value: Value): Value {
 	return value;
 }
 
-function different(current: unknown, previous: unknown, deadband: number, key = ""): boolean {
+function fieldNames(names: readonly string[] | undefined): string[] | undefined {
+	if (names === undefined) return;
+	if (!Array.isArray(names)) throw new TypeError("expected an array of field names");
+	for (const name of names) if (typeof name !== "string") throw new TypeError("field names must be strings");
+	return [...names];
+}
+function ignored(name: string, value: object, ignore?: readonly string[]): boolean {
+	return name === "time" || name === "ticks" || (name === "position" && "raw" in value) || !!ignore?.includes(name);
+}
+
+function different(
+	current: unknown,
+	previous: unknown,
+	deadband: number,
+	discrete?: readonly string[],
+	ignore?: readonly string[],
+): boolean {
 	if (Object.is(current, previous)) return false;
 	if (typeof current === "number" && typeof previous === "number") {
-		if (key === "buttons" || key === "switches" || !Number.isFinite(current) || !Number.isFinite(previous)) return true;
+		if (!Number.isFinite(current) || !Number.isFinite(previous)) return true;
 		return Math.abs(current - previous) > deadband;
 	}
 	if (Array.isArray(current) && Array.isArray(previous))
@@ -38,16 +58,17 @@ function different(current: unknown, previous: unknown, deadband: number, key = 
 	if (current !== null && previous !== null && typeof current === "object" && typeof previous === "object") {
 		const a = current as Record<string, unknown>;
 		const b = previous as Record<string, unknown>;
-		const keys = (value: Record<string, unknown>) =>
-			Object.keys(value).filter(
-				(name) => name !== "time" && name !== "ticks" && !(name === "position" && "raw" in value),
-			);
-		const aKeys = keys(a);
-		const bKeys = keys(b);
-		return (
-			aKeys.length !== bKeys.length ||
-			aKeys.some((name) => !bKeys.includes(name) || different(a[name], b[name], deadband, name))
-		);
+		for (const name in a) {
+			if (!Object.hasOwn(a, name) || ignored(name, a, ignore)) continue;
+			if (!Object.hasOwn(b, name) || ignored(name, b, ignore)) return true;
+			const exact = name === "buttons" || name === "switches" || discrete?.includes(name);
+			if (different(a[name], b[name], exact ? 0 : deadband)) return true;
+		}
+		for (const name in b) {
+			if (Object.hasOwn(b, name) && !ignored(name, b, ignore) && (!Object.hasOwn(a, name) || ignored(name, a, ignore)))
+				return true;
+		}
+		return false;
 	}
 	return true;
 }
@@ -60,6 +81,8 @@ export class InputWatcher<State extends object> {
 	#changed: WatchInputOptions<State>["changed"];
 	#interval: number;
 	#deadband: number;
+	#ignore: string[] | undefined;
+	#discrete: string[] | undefined;
 	#closeSource: boolean;
 	#timer: ReturnType<typeof Timer.repeat> | undefined;
 	#previous: State | undefined;
@@ -90,6 +113,8 @@ export class InputWatcher<State extends object> {
 		this.#changed = options.changed;
 		this.#interval = interval;
 		this.#deadband = deadband;
+		this.#ignore = fieldNames(options.ignore);
+		this.#discrete = fieldNames(options.discrete);
 		this.#closeSource = options.closeSource ?? false;
 		this.start();
 	}
@@ -121,6 +146,7 @@ export class InputWatcher<State extends object> {
 		this.#onChanged = undefined;
 		this.#onError = undefined;
 		this.#changed = undefined;
+		this.#ignore = this.#discrete = undefined;
 		this.#previous = undefined;
 		if (this.#closeSource) source?.close?.();
 	}
@@ -146,13 +172,16 @@ export class InputWatcher<State extends object> {
 			const sample = source.sample();
 			if (sample === undefined || !this.#active(generation)) return;
 			const previous = this.#previous;
+			if (
+				previous !== undefined &&
+				!this.#changed &&
+				!different(sample, previous, this.#deadband, this.#discrete, this.#ignore)
+			)
+				return;
+			// Take a private snapshot before either user callback can mutate the sample.
 			const snapshot = copy(sample);
-			const changed =
-				previous === undefined ||
-				(this.#changed
-					? this.#changed.call(source, sample, copy(previous))
-					: different(sample, previous, this.#deadband));
-			if (!changed || !this.#active(generation)) return;
+			if (previous !== undefined && this.#changed && !this.#changed.call(source, sample, copy(previous))) return;
+			if (!this.#active(generation)) return;
 			this.#onChanged?.call(source, sample, previous === undefined ? undefined : copy(previous));
 			if (this.#active(generation)) this.#previous = snapshot;
 		} catch (error) {

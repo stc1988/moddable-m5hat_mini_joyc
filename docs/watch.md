@@ -36,6 +36,8 @@ set to the source driver. Constructor options and callback functions are copied 
 | `onChanged(sample, previous)` | required            | Receives the current sample and the last successfully notified sample; `previous` is undefined initially. |
 | `interval`                    | `30`                | Polling period in milliseconds; a positive integer.                                                       |
 | `deadband`                    | `0`                 | Required numeric difference from the last notification; a non-negative finite number.                     |
+| `discrete`                    | `[]`                | Additional top-level keys compared with zero deadband, such as `["flags"]`.                               |
+| `ignore`                      | `[]`                | Additional top-level keys excluded from comparison. Takes priority over `discrete`.                       |
 | `changed(sample, previous)`   | built-in comparison | Custom predicate returning true to notify; the first sample always notifies.                              |
 | `onError(error)`              | debug trace         | Handles sample, comparison, or notification failures asynchronously on the timer tick.                    |
 | `closeSource`                 | `false`             | Also closes the source when the watcher is closed. Requires a source `close()` method.                    |
@@ -52,6 +54,8 @@ The baseline advances only after `onChanged` returns successfully. Small movemen
 notification. Samples and the comparison baseline are copied as plain data so reused source buffers and mutations in a
 callback cannot corrupt the private baseline. Samples must be acyclic plain objects/arrays containing data values.
 
+The watcher copies both lists at construction. The built-in comparator skips the snapshot copy on unchanged
+ticks. A custom `changed` replaces the built-in rules and always runs after the private snapshot is saved.
 Use `changed` when a different policy is needed. For example, to ignore button changes and report only joystick motion:
 
 ```ts

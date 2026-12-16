@@ -311,6 +311,8 @@ test("invalid options create no timer and never close caller-owned IO", () => {
 		{ onChanged() {}, onError: false },
 		{ onChanged() {}, changed: 3 },
 		{ onChanged() {}, closeSource: 1 },
+		{ onChanged() {}, discrete: "flags" },
+		{ onChanged() {}, ignore: [1] },
 	]) {
 		assert.throws(() => watchInput(source, options));
 	}
@@ -338,4 +340,59 @@ test("source cleanup failure still cancels monitoring and is not repeated", () =
 	watcher.close();
 	assert.equal(attempts, 1);
 	assert.equal(timers.size, 0);
+});
+
+test("additional discrete and ignored fields are copied and apply only at the top level", (t) => {
+	const discrete = ["flags"],
+		ignore = ["noise"];
+	const state = { flags: 0, noise: 0, nested: { noise: 0 } };
+	const calls = [];
+	const watcher = watchInput(
+		{ sample: () => state },
+		{
+			deadband: 5,
+			discrete,
+			ignore,
+			onChanged(sample) {
+				calls.push([sample.flags, sample.nested.noise]);
+			},
+		},
+	);
+	t.after(() => watcher.close());
+	discrete.length = ignore.length = 0;
+	tick();
+	state.noise = 10;
+	tick();
+	state.flags = 1;
+	tick();
+	state.nested.noise = 10;
+	tick();
+	assert.deepEqual(calls, [
+		[0, 0],
+		[1, 0],
+		[1, 10],
+	]);
+});
+test("custom comparison cannot mutate the saved sample", (t) => {
+	let value = 0;
+	const history = [];
+	const watcher = watchInput(
+		{ sample: () => ({ value }) },
+		{
+			changed(sample) {
+				sample.value = 999;
+				return true;
+			},
+			onChanged(_sample, previous) {
+				history.push(previous?.value);
+			},
+		},
+	);
+	t.after(() => watcher.close());
+	tick();
+	value++;
+	tick();
+	value++;
+	tick();
+	assert.deepEqual(history, [undefined, 0, 1]);
 });
