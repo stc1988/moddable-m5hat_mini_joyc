@@ -8,20 +8,22 @@ export function resetIO() {
 function operation() {
 	if (++io.operations === io.failAt) throw new Error("injected IO failure");
 }
-export class Bus {
+class Resource {
 	constructor(options) {
 		this.options = options;
+		live.add(this);
+	}
+	close() {
+		assert.ok(live.delete(this), "resource must be closed only once");
+	}
+}
+export class Bus extends Resource {
+	constructor(options) {
+		super(options);
 		this.memory = new Uint8Array(256);
 		this.memory[0x19] = 1;
 		this.memory.fill(0xa5, 0x50, 0x5c);
-		this.closed = false;
-		live.add(this);
 		io.openCount++;
-	}
-	close() {
-		assert.equal(this.closed, false, "resource must be closed only once");
-		this.closed = true;
-		live.delete(this);
 	}
 	read(length) {
 		operation();
@@ -33,9 +35,7 @@ export class Bus {
 	}
 	readUint16(register, bigEndian) {
 		operation();
-		const a = this.memory[register];
-		const b = this.memory[register + 1];
-		return bigEndian ? (a << 8) | b : a | (b << 8);
+		return new DataView(this.memory.buffer).getUint16(register, !bigEndian);
 	}
 	readBuffer(register, length) {
 		operation();
@@ -47,8 +47,7 @@ export class Bus {
 	}
 	writeUint16(register, value, bigEndian) {
 		operation();
-		this.memory[register] = bigEndian ? value >> 8 : value;
-		this.memory[register + 1] = bigEndian ? value : value >> 8;
+		new DataView(this.memory.buffer).setUint16(register, value, !bigEndian);
 	}
 	writeBuffer(register, buffer) {
 		operation();
@@ -60,27 +59,19 @@ export class Bus {
 		);
 	}
 }
-export class Analog {
+export class Analog extends Resource {
 	resolution = 12;
-	constructor(options) {
-		this.options = options;
-		live.add(this);
-	}
 	read() {
 		operation();
 		return 1024;
 	}
 	close() {
-		assert.ok(live.delete(this));
+		super.close();
 		io.analogCloseCount++;
 	}
 }
-class Pixels {
+export default class Pixels extends Resource {
 	brightness = 0;
-	constructor(options) {
-		this.options = options;
-		live.add(this);
-	}
 	update() {
 		operation();
 	}
@@ -93,11 +84,7 @@ class Pixels {
 	fill() {
 		operation();
 	}
-	close() {
-		assert.ok(live.delete(this));
-	}
 }
-export default Pixels;
 
 export function optionsFor(name) {
 	if (name === "unit/angle" || name === "unit/fader") {

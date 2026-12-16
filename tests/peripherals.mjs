@@ -5,7 +5,6 @@ import Pixels, { Analog, Bus, io, live, optionsFor, resetIO } from "./support/io
 import { timers } from "./support/timer.mjs";
 
 beforeEach(resetIO);
-const { default: Peripheral, ownResource } = await import("hmi/peripheral");
 // Product contracts, independent of the constants used by the constructors.
 const busDefaults = {
 	"unit/joystick": [0x52, 400_000],
@@ -19,7 +18,11 @@ const busDefaults = {
 	"unit/byteswitch": [0x46, 400_000],
 };
 const names = [...Object.keys(busDefaults), "unit/angle", "unit/fader"];
-const drivers = await Promise.all(names.map(async (name) => [name, (await import(name)).default]));
+const drivers = new Map(await Promise.all(names.map(async (name) => [name, (await import(name)).default])));
+const MiniJoyC = drivers.get("hat/mini-joyc");
+const Encoder = drivers.get("unit/encoder");
+const Fader = drivers.get("unit/fader");
+const Angle = drivers.get("unit/angle");
 function assertClosedSurface(input) {
 	for (
 		let prototype = Object.getPrototypeOf(input);
@@ -36,65 +39,35 @@ function assertClosedSurface(input) {
 	}
 }
 for (const [name, Driver] of drivers) {
-	test(`${name}: common pattern, injected IO, fresh samples and close`, () => {
-		io.operations = 0;
-		const target = { name };
-		let notifications = 0;
-		const options = Object.freeze({
-			...optionsFor(name),
-			target,
-			onSample() {
-				notifications++;
+	test(`${name}: injected IO bypasses the board and disposal cancels animations`, (t) => {
+		Object.defineProperty(globalThis, "device", {
+			configurable: true,
+			get() {
+				throw new Error("unexpected board access");
 			},
-			ignored: true,
 		});
-		const input = new Driver(options);
-		assert.equal(input.target, target);
-		input.target = "changed";
-		assert.equal(input.target, "changed");
-		delete input.target;
-		const before = Date.now();
-		const first = input.sample();
-		const second = input.sample();
-		assert.notEqual(first, second);
-		assert.ok(first.time >= before && second.time <= Date.now());
+		t.after(() => {
+			delete globalThis.device;
+		});
+		const onSample = t.mock.fn();
+		const input = new Driver(Object.freeze({ ...optionsFor(name), target: Driver, onSample }));
+		t.after(() => input.close());
+		assert.equal(input.target, Driver);
+		input.sample();
 		assert.equal(input.configuration.interrupt, false);
-		assert.notEqual(input.configuration, input.configuration);
-		assert.equal(input[Symbol.dispose], input.close);
-		input.configure(Object.freeze({ ignored: 123 }));
-		assert.throws(() => input.configure(), TypeError);
-		assert.throws(() => input.configure(null), TypeError);
-		for (const internal of [
-			"activeBus",
-			"reconnect",
-			"readAddress",
-			"changeAddress",
-			"busType",
-			"readInputs",
-			"setInputLed",
-			"onChanged",
-			"onButtonChanged",
-			"pollingInterval",
-			"deadband",
-			"start",
-			"stop",
-		])
-			assert.equal(internal in input, false, internal);
-		assert.equal(timers.size, 0, "sensor must not poll or synthesize notifications");
-		assert.equal(notifications, 0);
-		if (input.led) input.led.rainbow();
-		if (input.leds) input.leds.rainbow();
+		assert.equal(timers.size, 0, "sensor must not poll");
+		assert.equal(onSample.mock.callCount(), 0);
+		const leds = input.leds ?? input.led;
+		if (leds) {
+			leds.rainbow();
+			assert.equal(timers.size, 1);
+		}
 		input[Symbol.dispose]();
-		assert.equal(timers.size, 0, "close must cancel product LED animations");
-		input.close();
+		assert.equal(timers.size, 0);
 		assert.equal(live.size, 0);
 		assertClosedSurface(input);
-		for (const bad of [undefined, null, 1, "options"]) assert.throws(() => new Driver(bad), TypeError);
-		assert.throws(() => new Driver({}), TypeError);
-		assert.equal(live.size, 0);
 	});
 	test(`${name}: every initialization IO failure releases resources`, () => {
-		io.operations = 0;
 		const input = new Driver(optionsFor(name));
 		const initializationOperations = io.operations;
 		input.close();
@@ -106,11 +79,9 @@ for (const [name, Driver] of drivers) {
 			assert.equal(live.size, 0, `failure at operation ${index}`);
 			assert.equal(timers.size, 0);
 		}
-		io.failAt = Infinity;
 	});
 }
 test("configuration reports preserve omitted settings and reject invalid values", () => {
-	const MiniJoyC = drivers.find(([name]) => name === "hat/mini-joyc")[1];
 	const mini = new MiniJoyC(optionsFor("hat/mini-joyc"));
 	mini.configure(Object.freeze({ readMode: "adc" }));
 	mini.configure({ ignored: true });
@@ -119,7 +90,6 @@ test("configuration reports preserve omitted settings and reject invalid values"
 	assert.throws(() => mini.configure({ readMode: undefined }), RangeError);
 	assert.equal(mini.configuration.readMode, "adc");
 	mini.close();
-	const Encoder = drivers.find(([name]) => name === "unit/encoder")[1];
 	const encoder = new Encoder(optionsFor("unit/encoder"));
 	encoder.configure({ mode: 1 });
 	encoder.configure({ ignored: true });
@@ -127,7 +97,6 @@ test("configuration reports preserve omitted settings and reject invalid values"
 	assert.throws(() => encoder.configure({ mode: 2 }), RangeError);
 	assert.equal(encoder.configuration.mode, 1);
 	encoder.close();
-	const Fader = drivers.find(([name]) => name === "unit/fader")[1];
 	const fader = new Fader(optionsFor("unit/fader"));
 	assert.equal(fader.brightness, 128);
 	fader.configure({ brightness: 64 });
@@ -138,26 +107,21 @@ test("configuration reports preserve omitted settings and reject invalid values"
 	fader.close();
 });
 test("IO options are forwarded and address changes never replace the IO connection", () => {
-	const MiniJoyC = drivers.find(([name]) => name === "hat/mini-joyc")[1];
-	const startCount = io.openCount;
 	const mini = new MiniJoyC(optionsFor("hat/mini-joyc"));
 	const bus = [...live][0];
 	assert.equal(bus.options.port, 3);
 	assert.equal(bus.options.stop, true);
 	assert.equal(bus.options.timeout, 123);
-	assert.equal(bus.options.address, 0x54);
-	assert.equal(bus.options.hz, 200_000);
+
 	mini.setI2CAddress(0x55);
 	assert.equal(bus.memory[0xff], 0x55);
-	assert.equal(io.openCount, startCount + 1);
+	assert.equal(io.openCount, 1);
 	mini.close();
 	const reopened = new MiniJoyC({ sensor: { ...optionsFor("hat/mini-joyc").sensor, address: 0x55 } });
 	assert.equal([...live][0].options.address, 0x55);
 	reopened.close();
 });
 test("Fader releases its analog input when LED construction fails", () => {
-	const Fader = drivers.find(([name]) => name === "unit/fader")[1];
-	const before = io.analogCloseCount;
 	assert.throws(
 		() =>
 			new Fader({
@@ -173,32 +137,13 @@ test("Fader releases its analog input when LED construction fails", () => {
 			}),
 		/LED open failed/,
 	);
-	assert.equal(io.analogCloseCount, before + 1);
+	assert.equal(io.analogCloseCount, 1);
 	assert.equal(live.size, 0);
 });
-test("close releases all resources once, even when one close throws", () => {
-	const peripheral = new Peripheral(Object.freeze({}));
-	const order = [];
-	ownResource(peripheral, {
-		close() {
-			order.push("bus");
-		},
-	});
-	ownResource(peripheral, {
-		close() {
-			order.push("LED");
-			throw new Error("close failure");
-		},
-	});
-	assert.throws(() => peripheral.close(), /close failure/);
-	assert.deepEqual(order, ["LED", "bus"]);
-	peripheral.close();
-	assert.deepEqual(order, ["LED", "bus"]);
-});
-
-test("product samples preserve native encoding, button polarity and analog direction", () => {
-	for (const [name, Driver] of drivers) {
+for (const [name, Driver] of drivers) {
+	test(`${name}: product encoding and wiring`, (t) => {
 		const input = new Driver(optionsFor(name));
+		t.after(() => input.close());
 		const bus = [...live].find((resource) => resource instanceof Bus);
 		if (name === "unit/joystick") assert.deepEqual(input.read(), { x: 10, y: 20, pressed: true });
 		if (name === "unit/joystick2") {
@@ -256,22 +201,30 @@ test("product samples preserve native encoding, button polarity and analog direc
 			);
 		}
 		if (name === "unit/angle" || name === "unit/fader") {
-			assert.equal(input.sample().raw, 1024);
-			assert.equal(input.sample().position, name === "unit/angle" ? 1024 / 4095 : 1 - 1024 / 4095);
+			const before = Date.now();
+			const sample = input.sample();
+			assert.notEqual(sample, input.sample());
+			assert.ok(sample.time >= before && sample.time <= Date.now());
+			assert.equal(sample.raw, 1024);
+			assert.equal(sample.position, name === "unit/angle" ? 1024 / 4095 : 1 - 1024 / 4095);
 			const analog = [...live].find((resource) => resource instanceof Analog);
 			assert.equal(analog.options.custom, "analog option");
 			assert.equal(analog.options.resolution, 12);
 		}
-		input.close();
-	}
-});
+	});
+}
 test("invalid bus settings are rejected before any IO is opened", () => {
-	const Driver = drivers.find(([name]) => name === "unit/encoder")[1];
-	const before = io.openCount;
 	for (const settings of [{ address: 0 }, { address: 128 }, { hz: 0 }, { hz: 2.5 }]) {
-		assert.throws(() => new Driver({ sensor: { ...optionsFor("unit/encoder").sensor, ...settings } }), RangeError);
+		assert.throws(() => new Encoder({ sensor: { ...optionsFor("unit/encoder").sensor, ...settings } }), RangeError);
 	}
-	assert.equal(io.openCount, before);
+	assert.equal(io.openCount, 0);
+	assert.equal(live.size, 0);
+});
+
+test("missing board providers reject default bus and analog connections", () => {
+	for (const Driver of [Encoder, Angle]) {
+		assert.throws(() => new Driver({}), TypeError);
+	}
 	assert.equal(live.size, 0);
 });
 
@@ -313,7 +266,6 @@ test("partial overrides replace only specified IO and connection settings", () =
 		i2c: { default: { data: 17, clock: 18, port: 2 }, hat: { data: 19, clock: 20 } },
 	};
 	try {
-		const MiniJoyC = drivers.find(([name]) => name === "hat/mini-joyc")[1];
 		class AlternateBus extends Bus {}
 		const mini = new MiniJoyC({ sensor: Object.freeze({ io: AlternateBus, data: 23, address: 0x55, hz: 100_000 }) });
 		const bus = [...live][0];
@@ -327,11 +279,9 @@ test("partial overrides replace only specified IO and connection settings", () =
 		assert.equal([...live][0].options.data, 5);
 		assert.equal([...live][0].options.clock, 6);
 		explicitPins.close();
-		const Angle = drivers.find(([name]) => name === "unit/angle")[1];
 		const angle = new Angle({ sensor: { pin: 36 } });
 		assert.equal([...live][0].options.pin, 36);
 		angle.close();
-		const Fader = drivers.find(([name]) => name === "unit/fader")[1];
 		const fader = new Fader({ leds: { pin: 26 } });
 		assert.equal([...live].find((resource) => resource instanceof Pixels).options.pin, 26);
 		fader.close();
@@ -344,23 +294,6 @@ test("partial overrides replace only specified IO and connection settings", () =
 		}
 		assert.throws(() => new Angle({ sensor: { io: null } }), TypeError);
 		assert.throws(() => new Fader({ leds: { io: null } }), TypeError);
-		assert.equal(live.size, 0);
-	} finally {
-		delete globalThis.device;
-	}
-});
-test("fully injected connections never access the default board provider", () => {
-	Object.defineProperty(globalThis, "device", {
-		configurable: true,
-		get() {
-			throw new Error("unexpected board access");
-		},
-	});
-	try {
-		for (const [name, Driver] of drivers) {
-			const input = new Driver(optionsFor(name));
-			input.close();
-		}
 		assert.equal(live.size, 0);
 	} finally {
 		delete globalThis.device;

@@ -3,7 +3,7 @@ import test from "node:test";
 import "./support/loader.mjs";
 import { Bus, live, resetIO } from "./support/io.mjs";
 
-const { default: Peripheral } = await import("hmi/peripheral");
+const { default: Peripheral, ownResource } = await import("hmi/peripheral");
 const { SMBusDevice } = await import("hmi/smbus");
 
 test("Peripheral validates options, exposes a mutable target and aliases disposal", () => {
@@ -49,4 +49,24 @@ test("SMBusDevice reads once per sample and timestamps a fresh snapshot", (t) =>
 	assert.equal(live.size, 0);
 	assert.throws(() => sensor.sample(), /closed/);
 	assert.equal(reads, 2);
+});
+
+test("close releases all resources once, even when one close throws", () => {
+	const peripheral = new Peripheral(Object.freeze({}));
+	const order = [];
+	ownResource(peripheral, {
+		close() {
+			order.push("bus");
+		},
+	});
+	ownResource(peripheral, {
+		close() {
+			order.push("LED");
+			throw new Error("close failure");
+		},
+	});
+	assert.throws(() => peripheral.close(), /close failure/);
+	assert.deepEqual(order, ["LED", "bus"]);
+	peripheral.close();
+	assert.deepEqual(order, ["LED", "bus"]);
 });

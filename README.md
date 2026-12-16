@@ -94,6 +94,8 @@ npm run typecheck
 `npm run check` runs Biome, the TypeScript type checker, and headless regression tests.
 The Node test suite compiles the project once and resolves the emitted modules through the TypeScript path mappings.
 Run an individual file with `node --test tests/watch.mjs`. Import new test files from `tests/suite.mjs`.
+Check shared lifecycle and sampling contracts in `tests/core.mjs`. Keep product integration and IO fault injection
+in `tests/peripherals.mjs`. See [driver lint rules](docs/architecture.md#driver-lint-rules) for static checks.
 Use independent expected values for bus settings and register bytes. Choose asymmetric byte patterns to catch
 byte-order errors and check intermediate brightness levels to exercise rounding.
 
