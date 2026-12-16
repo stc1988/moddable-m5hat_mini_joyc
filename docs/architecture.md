@@ -131,6 +131,12 @@ the comparison baseline; failed reads, comparisons, and notifications preserve i
 and cancels the timer. Source ownership is opt-in through `closeSource: true`; otherwise the caller closes the source.
 Product manifests do not pull in this optional layer. See [watchInput](watch.md) for options and examples.
 
+## LED adapters
+
+Use `createScaledLed` or `createScaledLeds` for RGB outputs without per-pixel brightness. Use `createLeds`
+for hardware that accepts separate color and brightness values. The optional flush callback is shared by
+all members so a group update only flushes once.
+
 ## Driver lint rules
 
 Biome checks `src/drivers/**/*.ts`. Mark intentional exports on classes with `public`. Use JavaScript

@@ -1,5 +1,5 @@
 import AnalogInput, { type AnalogSample, type AnalogSensorOptions } from "hmi/input/analog";
-import Led, { LedCollection, scaleColor } from "hmi/led";
+import { createScaledLeds } from "hmi/led";
 import Peripheral, { assertOpen, optionsObject, ownResource, type PeripheralOptions } from "hmi/peripheral";
 import { integerInRange, type RGBColor } from "hmi/util";
 import NeoPixel from "neopixel";
@@ -25,21 +25,13 @@ export type FaderLedIOConstructor = new (options: { pin: number; length: number;
 
 // https://docs.m5stack.com/ja/unit/fader
 export default class Fader extends Peripheral {
-	#flushLeds = () => this.show();
-	public readonly leds = new LedCollection(
-		Array.from(
-			{ length: 14 },
-			(_, index) =>
-				new Led({
-					flush: this.#flushLeds,
-					write: (color, brightness) => {
-						this.setPixel(index, scaleColor(color, brightness), false);
-					},
-				}),
-		),
+	public static readonly LED_COUNT = 14;
+	public readonly leds = createScaledLeds(
+		Fader.LED_COUNT,
+		(index, color) => this.setPixel(index, color, false),
+		() => this.show(),
 	);
 
-	public static readonly LED_COUNT = 14;
 	public static readonly COLUMN_COUNT = 2;
 	public static readonly LEVEL_COUNT = 7;
 

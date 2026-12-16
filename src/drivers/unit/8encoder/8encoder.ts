@@ -1,4 +1,4 @@
-import Led, { LedCollection, scaleColor } from "hmi/led";
+import { createScaledLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -33,23 +33,13 @@ export interface Encoder8Options extends SMBusDeviceOptions<Encoder8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Encoder
 export default class Encoder8 extends SMBusDevice<Encoder8IOInstance, Encoder8State> {
-	public readonly leds = new LedCollection(
-		Array.from(
-			{ length: 9 },
-			(_, index) =>
-				new Led({
-					write: (color, brightness) => {
-						this.setLed(index, scaleColor(color, brightness));
-					},
-				}),
-		),
-	);
+	public static readonly LED_COUNT = 9;
+	public readonly leds = createScaledLeds(Encoder8.LED_COUNT, (index, color) => this.setLed(index, color));
 
 	public static readonly DEFAULT_ADDRESS = 0x41;
 	public static readonly DEFAULT_HZ = 100_000;
 	public static readonly ENCODER_COUNT = 8;
 	public static readonly BUTTON_COUNT = 8;
-	public static readonly LED_COUNT = 9;
 	public static readonly SWITCH_LED = 8;
 
 	public static readonly REGISTER = {

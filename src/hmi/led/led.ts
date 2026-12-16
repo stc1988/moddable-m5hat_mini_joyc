@@ -228,3 +228,32 @@ export function scaleColor(color: RGBColor, brightness: number): RGBColor {
 		b: Math.round((color.b * brightness) / 255),
 	};
 }
+
+export function createScaledLed(write: (color: RGBColor) => void): Led {
+	return new Led({ write: (color, brightness) => write(scaleColor(color, brightness)) });
+}
+
+export function createLeds(
+	length: number,
+	write: (index: number, color: RGBColor, brightness: number) => void,
+	flush?: () => void,
+): LedCollection {
+	return new LedCollection(
+		Array.from(
+			{ length },
+			(_, index) =>
+				new Led({
+					write: (color, brightness) => write(index, color, brightness),
+					...(flush ? { flush } : {}),
+				}),
+		),
+	);
+}
+
+export function createScaledLeds(
+	length: number,
+	write: (index: number, color: RGBColor) => void,
+	flush?: () => void,
+): LedCollection {
+	return createLeds(length, (index, color, brightness) => write(index, scaleColor(color, brightness)), flush);
+}

@@ -1,4 +1,4 @@
-import Led, { scaleColor } from "hmi/led";
+import { createScaledLed } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -55,7 +55,7 @@ function calibrationValue(value: number): number {
 
 // https://docs.m5stack.com/en/hat/MiniJoyC
 export default class MiniJoyC extends SMBusDevice<MiniJoyCIOInstance, MiniJoyCState> {
-	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = createScaledLed((color) => this.setLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x54;
 	public static readonly DEFAULT_HZ = 200_000;

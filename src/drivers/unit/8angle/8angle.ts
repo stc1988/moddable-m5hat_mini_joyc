@@ -1,4 +1,4 @@
-import Led, { LedCollection } from "hmi/led";
+import { createLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -37,22 +37,14 @@ export interface Angle8Options extends SMBusDeviceOptions<Angle8IO> {}
 
 // https://docs.m5stack.com/en/unit/8Angle
 export default class Angle8 extends SMBusDevice<Angle8IOInstance, Angle8State> {
-	public readonly leds = new LedCollection(
-		Array.from(
-			{ length: 9 },
-			(_, index) =>
-				new Led({
-					write: (color, brightness) => {
-						this.setLed(index, color, Math.round((brightness * 100) / 255));
-					},
-				}),
-		),
+	public static readonly LED_COUNT = 9;
+	public readonly leds = createLeds(Angle8.LED_COUNT, (index, color, brightness) =>
+		this.setLed(index, color, Math.round((brightness * 100) / 255)),
 	);
 
 	public static readonly DEFAULT_ADDRESS = 0x43;
 	public static readonly DEFAULT_HZ = 400_000;
 	public static readonly ANGLE_COUNT = 8;
-	public static readonly LED_COUNT = 9;
 	public static readonly SWITCH_LED = 8;
 
 	public static readonly REGISTER = {

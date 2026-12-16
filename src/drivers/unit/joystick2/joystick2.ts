@@ -1,4 +1,4 @@
-import Led, { scaleColor } from "hmi/led";
+import { createScaledLed } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import { busFor, SMBusDevice, type SMBusDeviceOptions, type SMBusInstance, type SMBusIO } from "hmi/smbus";
 import type { JoystickPosition, JoystickState } from "hmi/util";
@@ -19,7 +19,7 @@ export interface JoyStick2Options extends SMBusDeviceOptions<JoyStick2IO> {}
 
 // https://docs.m5stack.com/ja/unit/Unit-JoyStick2
 export default class JoyStick2 extends SMBusDevice<JoyStick2IOInstance, JoyStick2State> {
-	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = createScaledLed((color) => this.setLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x63;
 	public static readonly DEFAULT_HZ = 400_000;

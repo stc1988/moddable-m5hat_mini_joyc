@@ -1,4 +1,4 @@
-import Led, { LedCollection, scaleColor } from "hmi/led";
+import { createScaledLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import { busFor, SMBusDevice, type SMBusDeviceOptions, type SMBusInstance, type SMBusIO } from "hmi/smbus";
 import { integerInRange, type RGBColor, signed16 } from "hmi/util";
@@ -26,21 +26,11 @@ export interface EncoderOptions extends SMBusDeviceOptions<EncoderIO> {}
 
 // https://docs.m5stack.com/en/unit/encoder
 export default class Encoder extends SMBusDevice<EncoderIOInstance, EncoderState> {
-	public readonly leds = new LedCollection(
-		Array.from(
-			{ length: 2 },
-			(_, index) =>
-				new Led({
-					write: (color, brightness) => {
-						this.setLed(index, scaleColor(color, brightness));
-					},
-				}),
-		),
-	);
+	public static readonly LED_COUNT = 2;
+	public readonly leds = createScaledLeds(Encoder.LED_COUNT, (index, color) => this.setLed(index, color));
 
 	public static readonly DEFAULT_ADDRESS = 0x40;
 	public static readonly DEFAULT_HZ = 200_000;
-	public static readonly LED_COUNT = 2;
 
 	public static readonly MODE = {
 		PULSE: 0,

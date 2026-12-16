@@ -1,4 +1,4 @@
-import Led, { scaleColor } from "hmi/led";
+import { createScaledLed } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -43,7 +43,7 @@ const REGISTER = {
 
 // https://docs.m5stack.com/ja/unit/UNIT-Scroll
 export default class Scroll extends SMBusDevice<ScrollIOInstance, ScrollState> {
-	public readonly led = new Led({ write: (color, brightness) => this.setLed(scaleColor(color, brightness)) });
+	public readonly led = createScaledLed((color) => this.setLed(color));
 
 	public static readonly DEFAULT_ADDRESS = 0x40;
 	public static readonly DEFAULT_HZ = 400_000;

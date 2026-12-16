@@ -1,4 +1,4 @@
-import Led, { LedCollection } from "hmi/led";
+import { createLeds } from "hmi/led";
 import { assertOpen, ownResource } from "hmi/peripheral";
 import {
 	busFor,
@@ -46,22 +46,14 @@ export default abstract class BytePanel<
 	Bus extends BytePanelIOInstance = BytePanelIOInstance,
 	State extends object = object,
 > extends SMBusDevice<Bus, State> {
-	public readonly leds = new LedCollection(
-		Array.from(
-			{ length: 9 },
-			(_, index) =>
-				new Led({
-					write: (color, brightness) => {
-						this.setLed(index, color);
-						this.setLedBrightness(index, brightness);
-					},
-				}),
-		),
-	);
+	public static readonly LED_COUNT = LED_COUNT;
+	public readonly leds = createLeds(BytePanel.LED_COUNT, (index, color, brightness) => {
+		this.setLed(index, color);
+		this.setLedBrightness(index, brightness);
+	});
 
 	public static readonly DEFAULT_HZ = 400_000;
 	public static readonly INPUT_COUNT = INPUT_COUNT;
-	public static readonly LED_COUNT = LED_COUNT;
 
 	protected constructor(options: BytePanelOptions<BytePanelIO<Bus>>, defaultAddress: number) {
 		super(options, { address: defaultAddress, hz: BytePanel.DEFAULT_HZ });
